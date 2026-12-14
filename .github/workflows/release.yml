@@ -1,11 +1,18 @@
 name: Compiler et publier
 
-# Une étiquette vX.Y.Z poussée sur GitHub compile Platine pour Windows et macOS,
-# puis publie une « release » que l'application utilise pour ses mises à jour.
+# Compile Platine pour Windows et macOS, puis publie une « release » que l'application
+# utilise pour ses mises à jour. Deux façons de publier :
+#   - pousser une étiquette vX.Y.Z ;
+#   - lancer ce workflow à la main avec « publier » coché (l'étiquette est créée d'après appVersion).
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publier:
+        description: "Publier une release (sinon : compilation d'essai)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -99,7 +106,7 @@ jobs:
 
   release:
     name: Publier
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publier
     needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
@@ -114,7 +121,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V=$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' app.go)
+          T="v$V"
+          if gh release view "$T" >/dev/null 2>&1; then echo "La release $T existe déjà : change la version (scripts/version.sh)."; exit 1; fi
           N="notes/$V.md"
           if [ ! -f "$N" ]; then echo "Améliorations et corrections." > /tmp/notes.md; N=/tmp/notes.md; fi
-          gh release create "$GITHUB_REF_NAME" dist/Platine-Windows.exe dist/Platine-macOS.zip dist/SHA256SUMS.txt --title "Platine $V" --notes-file "$N"
+          gh release create "$T" dist/Platine-Windows.exe dist/Platine-macOS.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Platine $V" --notes-file "$N"

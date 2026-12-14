@@ -1,0 +1,9 @@
+# compilations
+/build/
+/dist/
+*.exe
+*.syso
+# FFmpeg : téléchargé au moment de la compilation (voir .github/workflows/release.yml)
+assets/ffmpeg*.gz
+# installateur abandonné
+/installer/

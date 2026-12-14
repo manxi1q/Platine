@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr-CA" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Platine</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="lg" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.011" numOctaves="2" seed="7" result="n"/>
+      <feGaussianBlur in="n" stdDeviation="1.5" result="nb"/>
+      <feDisplacementMap in="SourceGraphic" in2="nb" scale="40" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+  <div class="ambient" id="ambient"><div class="mesh" id="mesh"><i></i><i></i><i></i><i></i></div></div>
+
+  <header class="titlebar" id="titlebar">
+    <div class="tb-brand"><span class="logo" aria-hidden="true"></span><span>Platine</span></div>
+    <div class="tb-search">
+      <i data-icon="search"></i>
+      <input id="search" type="search" placeholder="Rechercher un titre, un artiste, un album…" spellcheck="false" autocomplete="off">
+      <kbd>Ctrl F</kbd>
+    </div>
+    <div class="tb-controls">
+      <button class="wc" id="wc-min" aria-label="Réduire"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
+      <button class="wc" id="wc-max" aria-label="Agrandir"><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.2"/></svg></button>
+      <button class="wc wc-close" id="wc-close" aria-label="Fermer"><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar glass">
+      <button class="nav" data-view="now"><i data-icon="disc"></i><span>En lecture</span></button>
+      <button class="nav" data-view="albums"><i data-icon="grid"></i><span>Albums</span><b class="cnt" id="cnt-albums"></b></button>
+      <button class="nav" data-view="tracks"><i data-icon="list"></i><span>Pistes</span><b class="cnt" id="cnt-tracks"></b></button>
+      <button class="nav" data-view="queue"><i data-icon="queue"></i><span>File d'attente</span><b class="cnt" id="cnt-queue"></b></button>
+      <div class="nav-sep"></div>
+      <button class="nav ghost" id="nav-open"><i data-icon="file"></i><span>Ouvrir des fichiers</span></button>
+      <button class="nav ghost" id="nav-open-folder"><i data-icon="folder"></i><span>Ouvrir un dossier</span></button>
+      <div class="nav-sep"></div>
+      <button class="nav" data-view="gravure"><i data-icon="lathe"></i><span>Gravure</span><b class="cnt" id="cnt-grav"></b></button>
+      <div class="nav-fill"></div>
+      <div class="scan" id="scan" hidden><span class="spin"></span><span id="scan-text">Analyse…</span></div>
+      <button class="nav" data-view="settings"><i data-icon="gear"></i><span>Paramètres</span></button>
+    </nav>
+
+    <main class="main">
+      <!-- ===================== EN LECTURE ===================== -->
+      <section class="view" id="view-now">
+        <div class="now">
+          <div class="stage" id="stage" title="Cliquer pour changer la présentation">
+            <canvas class="viz" id="viz"></canvas>
+            <div class="deck" id="deck">
+              <div class="disc" id="disc">
+                <div class="disc-spin" id="disc-spin">
+                  <div class="disc-art" id="disc-art"></div>
+                  <div class="disc-grooves"></div>
+                  <div class="disc-hub"></div>
+                </div>
+                <div class="disc-sheen"></div>
+                <div class="disc-light"></div>
+              </div>
+              <div class="sleeve" id="sleeve">
+                <div class="sleeve-art" id="sleeve-art"></div>
+                <div class="sleeve-gloss"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info">
+                        <h1 id="now-title">Rien en lecture</h1>
+            <button class="now-artist link-like" id="now-artist">Ouvre un fichier ou choisis un album</button>
+            <button class="now-album link-like" id="now-album"></button>
+
+            <div class="qline" id="qline"></div>
+
+            <div class="panel">
+              <div class="tabs" id="now-tabs">
+                <button class="on" data-tab="next">À suivre</button>
+                <button data-tab="lyrics">Paroles</button>
+                <button data-tab="details">Détails</button>
+              </div>
+              <div class="tab on" id="tab-next"><div class="upnext" id="upnext"></div></div>
+              <div class="tab" id="tab-lyrics"><div class="lyrics" id="lyrics"></div></div>
+              <div class="tab" id="tab-details"><div class="details" id="details"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ALBUMS ===================== -->
+      <section class="view" id="view-albums">
+        <div class="head">
+          <div><h2>Albums</h2><p class="sub" id="albums-sub"></p></div>
+          <div class="head-tools">
+            <div class="select"><select id="album-sort">
+              <option value="artist">Par artiste</option><option value="title">Par titre</option>
+              <option value="year">Par année</option><option value="added">Ajoutés récemment</option>
+            </select></div>
+            <button class="btn" id="btn-add-folder"><i data-icon="plus"></i>Dossier de musique</button>
+          </div>
+        </div>
+        <div class="scroll" id="albums-scroll">
+          <div class="grid" id="album-grid"></div>
+          <div class="empty" id="lib-empty" hidden>
+            <div class="empty-disc"></div>
+            <h3>Ta discothèque est vide</h3>
+            <p>Ajoute le dossier où sont tes FLAC et tes rips de CD. Platine lit les tags, les pochettes intégrées ou les <code>cover.jpg</code>, et la résolution de chaque piste.</p>
+            <div class="row-btns">
+              <button class="btn btn-primary" id="btn-empty-add"><i data-icon="folder"></i>Ajouter un dossier de musique</button>
+              <button class="btn" id="btn-empty-open"><i data-icon="file"></i>Juste écouter des fichiers</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ALBUM (détail) ===================== -->
+      <section class="view" id="view-album">
+        <div class="scroll">
+          <div class="album-hero" id="album-hero"></div>
+          <div class="tracklist" id="album-tracks"></div>
+        </div>
+      </section>
+
+      <!-- ===================== PISTES ===================== -->
+      <section class="view" id="view-tracks">
+        <div class="head">
+          <div><h2>Pistes</h2><p class="sub" id="tracks-sub"></p></div>
+          <div class="head-tools">
+            <button class="btn" id="btn-play-all"><i data-icon="play"></i>Tout lire</button>
+            <button class="btn" id="btn-shuffle-all"><i data-icon="shuffle"></i>Aléatoire</button>
+          </div>
+        </div>
+        <div class="table card">
+          <div class="thead" id="thead">
+            <span data-sort="track">#</span><span data-sort="title">Titre</span><span data-sort="artist">Artiste</span>
+            <span data-sort="album">Album</span><span data-sort="quality">Qualité</span><span data-sort="dur" class="r">Durée</span>
+          </div>
+          <div class="tbody" id="tbody"><div class="tspacer" id="tspacer"></div></div>
+        </div>
+      </section>
+
+      <!-- ===================== FILE D'ATTENTE ===================== -->
+      <section class="view" id="view-queue">
+        <div class="head">
+          <div><h2>File d'attente</h2><p class="sub" id="queue-sub"></p></div>
+          <div class="head-tools">
+            <button class="btn" id="btn-q-clear"><i data-icon="trash"></i>Vider</button>
+          </div>
+        </div>
+        <div class="scroll"><div class="qlist" id="qlist"></div></div>
+      </section>
+
+      <!-- ===================== GRAVURE ===================== -->
+      <section class="view" id="view-gravure">
+        <div class="head">
+          <div><h2>Gravure</h2><p class="sub" id="g-sub">Des copies de ta musique, dans le format de ton choix.</p></div>
+          <div class="head-tools">
+            <div class="seg" id="g-tabs"><button data-t="copies" class="on">Copies</button><button data-t="tags">Étiquettes<i class="gdot" id="g-edited" hidden></i></button></div>
+            <button class="btn" id="g-add-files"><i data-icon="plus"></i>Fichiers</button>
+            <button class="btn" id="g-add-folder"><i data-icon="folder"></i>Dossier</button>
+            <button class="btn gicon" id="g-more" title="Plus d'actions"><i data-icon="more"></i></button>
+          </div>
+        </div>
+        <p class="glock" title="Platine ne modifie, ne déplace et ne supprime jamais un fichier d'origine. Chaque copie est écrite dans un autre dossier, sans jamais remplacer un fichier existant."><i data-icon="lock"></i><span><b>Originaux verrouillés</b> · Platine les lit, mais ne les modifie, ne les déplace et ne les supprime jamais. Les copies sont gravées ailleurs.</span></p>
+
+        <div class="gpane on" id="g-copies">
+          <div class="card glist" id="g-listcard">
+            <div class="gempty" id="g-empty">
+              <i data-icon="lathe"></i>
+              <h3>Rien à graver pour l'instant</h3>
+              <p>Glisse des fichiers ici, ou fais un clic droit sur un album ou une piste de ta bibliothèque, puis « Envoyer à la Gravure ».<br>Rien n'est converti tant que tu ne confirmes pas.</p>
+              <div class="row-btns"><button class="btn" id="g-empty-files"><i data-icon="plus"></i>Choisir des fichiers</button><button class="btn" id="g-empty-folder"><i data-icon="folder"></i>Choisir un dossier</button></div>
+            </div>
+            <div class="grows" id="g-rows"></div>
+          </div>
+          <aside class="card gpanel" id="g-panel">
+            <div class="gpanel-scroll">
+              <h5>Format des copies</h5>
+              <div class="gchips" id="g-chips"></div>
+              <div class="select"><select id="g-format"></select></div>
+              <p class="ghint" id="g-fmt-desc"></p>
+              <div class="gfield" id="g-row-quality"><label for="g-quality">Qualité</label><div class="select"><select id="g-quality"></select></div></div>
+              <div class="gfield" id="g-row-depth"><label for="g-depth">Profondeur</label><div class="select"><select id="g-depth"></select></div></div>
+              <div class="gpair" id="g-pair">
+                <div class="gfield" id="g-row-rate"><label for="g-rate">Fréquence</label><div class="select"><select id="g-rate"></select></div></div>
+                <div class="gfield" id="g-row-ch"><label for="g-ch">Canaux</label><div class="select"><select id="g-ch"><option value="0">Originaux</option><option value="1">Mono</option><option value="2">Stéréo</option></select></div></div>
+              </div>
+              <div class="gfield" id="g-row-norm"><label for="g-norm">Volume</label><div class="select"><select id="g-norm"></select></div></div>
+              <p class="ghint" id="g-note" hidden></p>
+              <label class="gswitch"><span>Garder les étiquettes<small>Titre, artiste, pochette, plus tes changements</small></span><input type="checkbox" class="switch" id="g-keepmeta"></label>
+
+              <h5>Destination</h5>
+              <button class="gpath" id="g-outdir"><i data-icon="folder"></i><span><b id="g-outdir-name">Choisir un dossier…</b><small id="g-outdir-path"></small></span></button>
+              <p class="gerr" id="g-outdir-err" hidden></p>
+              <label class="gswitch"><span>Ranger par album<small>Un dossier « Artiste - Album » par album</small></span><input type="checkbox" class="switch" id="g-byalbum"></label>
+              <div class="gfield"><label>Si une copie du même nom existe déjà</label>
+                <div class="seg" id="g-exists"><button data-v="rename">Garder les deux</button><button data-v="skip">Ne pas graver</button></div></div>
+            </div>
+            <div class="grun">
+              <div class="grun-text"><b id="g-run-title">Prêt</b><span id="g-run-detail"></span></div>
+              <div class="gprog"><i id="g-run-bar"></i></div>
+              <button class="btn btn-primary gbig" id="g-go" disabled><i data-icon="lathe"></i><span>Graver</span></button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="gpane" id="g-tags">
+          <div class="card gmlist">
+            <div class="gmlist-head"><label class="gcheck"><input type="checkbox" id="g-mall"><span></span></label><span id="g-mcount">Aucun fichier</span>
+              <button class="btn btn-sm" id="g-mreset" disabled title="Annuler les changements préparés pour la sélection"><i data-icon="undo"></i>Rétablir</button></div>
+            <div class="gmrows" id="g-mrows"></div>
+          </div>
+          <div class="card geditor">
+            <div class="gempty" id="g-mempty"><i data-icon="tag"></i><h3>Sélectionne un fichier</h3><p>Choisis un ou plusieurs fichiers à gauche pour préparer les étiquettes de leurs copies.<br>En sélection multiple, seuls les champs que tu touches changent.</p></div>
+            <div class="gmbody" id="g-mbody" hidden>
+              <p class="gnote"><i data-icon="lock"></i>Ces changements vont seulement dans les copies gravées. Le fichier d'origine reste tel quel.</p>
+              <div class="gmtop">
+                <div class="gcover" id="g-cover"><img id="g-cover-img" alt=""><span class="gcover-empty" id="g-cover-empty">Aucune pochette</span><span class="gcover-badge" id="g-cover-badge" hidden></span></div>
+                <div class="gmhead">
+                  <small id="g-mkicker"></small>
+                  <h3 id="g-mtitle">—</h3>
+                  <p id="g-martist"></p>
+                  <div class="row-btns">
+                    <button class="btn btn-sm" id="g-cover-pick"><i data-icon="image"></i>Changer la pochette</button>
+                    <button class="btn btn-sm" id="g-cover-remove"><i data-icon="x"></i>Sans pochette</button>
+                    <button class="btn btn-sm" id="g-cover-keep" hidden><i data-icon="undo"></i>Garder l'originale</button>
+                  </div>
+                  <div class="gtools">
+                    <button id="g-tool-name"><i data-icon="type"></i>Titre depuis le nom</button>
+                    <button id="g-tool-num"><i data-icon="list"></i>Numéroter</button>
+                    <button id="g-tool-clear"><i data-icon="eraser"></i>Tout vider</button>
+                  </div>
+                </div>
+              </div>
+              <div class="seg" id="g-mtabs"><button data-t="tags" class="on">Étiquettes</button><button data-t="more">Autres</button><button data-t="tech">Infos techniques</button></div>
+              <div class="gtab on" id="g-tab-tags"><div class="gform" id="g-form"></div></div>
+              <div class="gtab" id="g-tab-more"><div class="gkv" id="g-kv"></div><button class="btn btn-sm" id="g-kv-add"><i data-icon="plus"></i>Ajouter une étiquette</button></div>
+              <div class="gtab" id="g-tab-tech"><div class="gtech" id="g-tech"></div>
+                <div class="gloud"><div><b>Sonie (EBU R128)</b><small>Volume intégré, crête réelle et plage dynamique.</small></div><div class="gloud-v" id="g-loud"></div><button class="btn btn-sm" id="g-loud-btn"><i data-icon="gauge"></i>Mesurer</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PARAMÈTRES ===================== -->
+      <section class="view" id="view-settings">
+        <div class="head"><div><h2>Paramètres</h2><p class="sub">Apparence, platine et bibliothèque.</p></div></div>
+        <div class="scroll">
+          <div class="settings">
+            <div class="card set">
+              <h4>Apparence</h4>
+              <div class="srow col"><div><b>Thème</b><small>« Système » suit le mode clair ou sombre de Windows.</small></div>
+                <div class="seg" id="set-theme"><button data-v="system"><i data-icon="monitor"></i>Système</button><button data-v="light"><i data-icon="sun"></i>Clair</button><button data-v="dark"><i data-icon="moon"></i>Sombre</button></div></div>
+              <div class="srow col"><div><b>Couleur d'accent</b><small>« Pochette » prend la couleur dominante de l'album en cours.</small></div>
+                <div class="swatches" id="swatches"></div></div>
+              <label class="srow"><div><b>Fond d'ambiance</b><small>Un dégradé animé construit avec les couleurs de la pochette en cours.</small></div><input type="checkbox" class="switch" id="set-ambient"></label>
+              <label class="srow"><div><b>Verre allégé</b><small>Garde le flou mais retire la réfraction. Utile sur un ordinateur moins puissant.</small></div><input type="checkbox" class="switch" id="set-glasslite"></label>
+            </div>
+
+            <div class="card set">
+              <h4>Platine</h4>
+              <div class="srow col"><div><b>Présentation</b><small>Tu peux aussi cliquer sur le disque pour alterner.</small></div>
+                <div class="seg" id="set-layout"><button data-v="sleeve">Pochette + CD</button><button data-v="disc">CD seul</button></div></div>
+              <div class="srow col"><div><b>Rotation du disque</b></div>
+                <div class="seg" id="set-spin"><button data-v="vinyl">Vinyle · très douce</button><button data-v="slow">Douce · 33 tours</button><button data-v="normal">Vive · 78 tours</button><button data-v="off">Arrêtée</button></div></div>
+              <div class="srow col"><div><b>Visualiseur</b><small>Le spectre audio en temps réel autour du disque ou sous la platine.</small></div>
+                <div class="seg" id="set-viz"><button data-v="ring">Anneau</button><button data-v="bars">Barres</button><button data-v="off">Aucun</button></div></div>
+            </div>
+
+            <div class="card set">
+              <h4>Lecture</h4>
+              <div class="srow col"><div><b>ReplayGain</b><small>Égalise le volume d'une piste ou d'un album à l'autre, d'après les tags du fichier.</small></div>
+                <div class="seg" id="set-rg"><button data-v="off">Désactivé</button><button data-v="track">Piste</button><button data-v="album">Album</button><button data-v="auto">Auto</button></div></div>
+              <label class="srow"><div><b>Lecture enchaînée</b><small>Précharge la piste suivante pour réduire le silence entre deux pistes.</small></div><input type="checkbox" class="switch" id="set-gapless"></label>
+              <label class="srow"><div><b>Reprendre là où j'étais</b><small>Retrouve la file d'attente et la position au prochain lancement.</small></div><input type="checkbox" class="switch" id="set-resume"></label>
+              <label class="srow"><div><b>Paroles en ligne</b><small>Quand une piste n'a pas de paroles, Platine les cherche dans plusieurs sources, l'une après l'autre. Seuls l'artiste, le titre, l'album et la durée sont envoyés.</small></div><input type="checkbox" class="switch" id="set-lyrics-online"></label>
+              <div class="srow col" id="lyr-src-row"><div><b>Sources de paroles</b><small>Essayées dans cet ordre. Des paroles synchronisées l'emportent toujours sur du texte simple.</small></div><div class="lsrc" id="lyr-sources"></div></div>
+            </div>
+
+            <div class="card set">
+              <h4>Bibliothèque</h4>
+              <div class="folders" id="folders"></div>
+              <div class="srow">
+                <div><b id="lib-stat">—</b><small>Les nouveaux fichiers sont détectés à chaque lancement ou avec « Analyser ».</small></div>
+                <div class="row-btns"><button class="btn btn-sm" id="btn-rescan"><i data-icon="refresh"></i>Analyser</button><button class="btn btn-sm" id="btn-add-folder2"><i data-icon="plus"></i>Ajouter un dossier</button></div>
+              </div>
+            </div>
+
+            <div class="card set">
+              <h4>Gravure</h4>
+              <div class="srow"><div><b>Copies simultanées</b><small>Plus rapide sur un processeur à plusieurs cœurs. La lecture reste prioritaire.</small></div>
+                <div class="gstep"><button id="g-jobs-dec" aria-label="Moins">−</button><output id="g-jobs">2</output><button id="g-jobs-inc" aria-label="Plus">+</button></div></div>
+              <label class="srow"><div><b>Son à la fin</b><small>Un petit signal quand toutes les copies sont gravées.</small></div><input type="checkbox" class="switch" id="g-set-sound"></label>
+              <label class="srow"><div><b>Ouvrir le dossier à la fin</b><small>Affiche les copies dans <span data-fm></span>.</small></div><input type="checkbox" class="switch" id="g-set-open"></label>
+            </div>
+
+            <div class="card set">
+              <h4>Mises à jour</h4>
+              <div class="srow"><div><b id="upd-status">Version à jour</b><small id="upd-detail">Platine regarde s'il existe une nouvelle version sur GitHub.</small></div>
+                <button class="btn btn-sm" id="upd-check"><i data-icon="refresh"></i>Rechercher</button></div>
+              <label class="srow"><div><b>Vérifier automatiquement</b><small>Au démarrage, puis toutes les six heures. Rien ne s'installe sans ton accord.</small></div><input type="checkbox" class="switch" id="set-autoupdate"></label>
+            </div>
+
+            <div class="card set about">
+              <span class="logo logo-lg"></span>
+              <div><b>Platine <span id="app-ver"></span></b><small id="about-engine">Lecture : moteur audio du système · Gravure et formats spéciaux (ALAC, APE, WMA, DSD…) : FFmpeg, licence GPL.</small></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== BARRE DE LECTURE ===================== -->
+  <footer class="bar glass">
+    <div class="bar-left">
+      <button class="mini" id="mini" title="Afficher En lecture">
+        <span class="mini-disc" id="mini-disc"><span class="mini-art" id="mini-art"></span></span>
+      </button>
+      <div class="bar-meta">
+        <b id="bar-title">—</b>
+        <span id="bar-artist"></span>
+      </div>
+    </div>
+
+    <div class="bar-center">
+      <div class="controls">
+        <button class="ctl" id="btn-shuffle" title="Aléatoire (S)"><i data-icon="shuffle"></i></button>
+        <button class="ctl" id="btn-prev" title="Précédente"><i data-icon="prev"></i></button>
+        <button class="ctl play" id="btn-play" title="Lecture (Espace)"><i data-icon="play" id="play-ic"></i></button>
+        <button class="ctl" id="btn-next" title="Suivante"><i data-icon="next"></i></button>
+        <button class="ctl" id="btn-repeat" title="Répéter (R)"><i data-icon="repeat"></i><b class="one">1</b></button>
+      </div>
+      <div class="seek">
+        <span class="time" id="t-cur">0:00</span>
+        <div class="seekbar" id="seekbar">
+          <div class="sb-buf" id="sb-buf"></div>
+          <div class="sb-fill" id="sb-fill"></div>
+          <div class="sb-knob" id="sb-knob"></div>
+          <div class="sb-tip" id="sb-tip">0:00</div>
+        </div>
+        <span class="time" id="t-dur">0:00</span>
+      </div>
+    </div>
+
+    <div class="bar-right">
+      <span class="qglyph" id="qpill" hidden></span>
+      <button class="ctl sm" id="btn-eq" title="Égaliseur (E)"><i data-icon="sliders"></i></button>
+      <button class="ctl sm" id="btn-lyrics" title="Paroles"><i data-icon="mic"></i></button>
+      <button class="ctl sm" id="btn-queue" title="File d'attente"><i data-icon="queue"></i></button>
+      <div class="vol">
+        <button class="ctl sm" id="btn-mute" title="Muet (M)"><i data-icon="vol" id="vol-ic"></i></button>
+        <div class="volbar" id="volbar"><div class="vb-fill" id="vb-fill"></div><div class="vb-knob" id="vb-knob"></div></div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="eqpanel glass" id="eqpanel" hidden>
+    <div class="eq-head">
+      <b>Égaliseur</b>
+      <div class="select"><select id="eq-preset"></select></div>
+      <label class="eq-on" title="Activer l'égaliseur"><input type="checkbox" class="switch" id="eq-on"></label>
+    </div>
+    <div class="eq-graph"><canvas id="eq-curve"></canvas></div>
+    <div class="eq-bands" id="eq-bands"></div>
+    <div class="eq-foot">
+      <div class="eq-pre">
+        <span>Préampli</span>
+        <div class="eq-hslider" id="eq-pre"><div class="hs-fill"></div><div class="hs-knob"></div></div>
+        <output id="eq-pre-val">0 dB</output>
+      </div>
+      <label class="eq-protect" title="Baisse automatiquement le volume d'entrée quand des bandes sont montées, pour éviter la saturation."><input type="checkbox" class="switch sm" id="eq-protect"><span id="eq-protect-lbl">Anti-saturation</span></label>
+      <button class="btn btn-sm" id="eq-reset">Remettre à plat</button>
+    </div>
+  </div>
+
+  <div class="drop" id="drop"><div><i data-icon="disc"></i><b>Dépose pour écouter</b><span>Fichiers ou dossiers</span></div></div>
+  <div class="menu" id="ctxmenu" hidden></div>
+  <div class="toasts" id="toasts"></div>
+  <div class="updcard glass" id="updcard" hidden role="dialog" aria-label="Mise à jour disponible">
+    <div class="upd-head"><span class="logo"></span><div><b id="upd-title">Mise à jour disponible</b><small id="upd-sub"></small></div><button class="ib" id="upd-close" title="Plus tard"><i data-icon="x"></i></button></div>
+    <div class="upd-notes" id="upd-notes"></div>
+    <div class="upd-prog" id="upd-prog" hidden><i id="upd-bar"></i></div>
+    <p class="upd-msg" id="upd-msg" hidden></p>
+    <div class="upd-foot" id="upd-foot">
+      <button class="btn btn-sm upd-skip" id="upd-skip">Ignorer cette version</button>
+      <button class="btn btn-sm" id="upd-later">Plus tard</button>
+      <button class="btn btn-sm btn-primary" id="upd-go">Mettre à jour</button>
+    </div>
+  </div>
+  <div class="gmodal-back" id="g-modal" hidden><div class="gmodal glass" role="dialog" aria-modal="true"><h3 id="g-modal-title"></h3><div class="gmodal-body" id="g-modal-body"></div><div class="gmodal-foot" id="g-modal-foot"></div></div></div>
+
+  <script src="app.js"></script>
+  <script src="gravure.js"></script>
+</body>
+</html>

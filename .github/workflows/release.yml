@@ -1,0 +1,120 @@
+name: Compiler et publier
+
+# Une étiquette vX.Y.Z poussée sur GitHub compile Platine pour Windows et macOS,
+# puis publie une « release » que l'application utilise pour ses mises à jour.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: "1.24.x"
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Vérifier le numéro de version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          grep -q "const appVersion = \"$V\"" app.go || { echo "appVersion dans app.go ne correspond pas à $V"; exit 1; }
+      - name: Outils (windres)
+        run: sudo apt-get update -q && sudo apt-get install -y -q binutils-mingw-w64-x86-64
+      - name: FFmpeg pour Windows (gyan.dev, build essentials)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 9.0.2 -R GyanD/codexffmpeg -p '*essentials_build.zip' -D /tmp/ff
+          unzip -q /tmp/ff/*.zip -d /tmp/ff/x
+          gzip -9 -c /tmp/ff/x/*/bin/ffmpeg.exe > assets/ffmpeg.exe.gz
+          ls -la assets/ffmpeg.exe.gz
+      - name: Ressources Windows (icône, version)
+        run: |
+          printf '#!/bin/bash\ncat "${@: -1}"\n' > /tmp/pp.sh && chmod +x /tmp/pp.sh
+          cd assets && x86_64-w64-mingw32-windres --preprocessor=/tmp/pp.sh -c 65001 -O coff -o ../rsrc_windows_amd64.syso app.rc
+      - name: Compiler
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -tags desktop,production -trimpath -ldflags="-H windowsgui -s -w" -o dist/Platine-Windows.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Platine-Windows.exe
+
+  macos:
+    name: macOS (puce Apple)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: FFmpeg pour Mac (imageio-ffmpeg 0.7.0, arm64)
+        run: |
+          URL=$(curl -s https://pypi.org/pypi/imageio-ffmpeg/0.7.0/json | python3 -c "import sys,json; print([u['url'] for u in json.load(sys.stdin)['urls'] if 'macosx_11_0_arm64' in u['filename']][0])")
+          curl -sL "$URL" -o /tmp/ff.whl
+          mkdir -p /tmp/ff && cd /tmp/ff && unzip -q -o /tmp/ff.whl 'imageio_ffmpeg/binaries/*'
+          F=$(ls imageio_ffmpeg/binaries/ffmpeg-macos-aarch64-*)
+          chmod +x "$F" && codesign --force --sign - "$F" && "$F" -hide_banner -version | head -1
+          gzip -9 -c "$F" > "$GITHUB_WORKSPACE/assets/ffmpeg-macos-arm64.gz"
+      - name: Compiler
+        env:
+          CGO_ENABLED: "1"
+          GOOS: darwin
+          GOARCH: arm64
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+          CGO_CFLAGS: -mmacosx-version-min=11.0
+          CGO_LDFLAGS: -mmacosx-version-min=11.0
+        run: go build -tags desktop,production -trimpath -ldflags="-s -w" -o build/Platine .
+      - name: Assembler Platine.app
+        run: |
+          V=$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' app.go)
+          A=dist/Platine.app
+          mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources" /tmp/icon.iconset
+          cp build/Platine "$A/Contents/MacOS/Platine"
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/app.png --out /tmp/icon.iconset/icon_${s}x${s}.png >/dev/null
+            sips -z $((s*2)) $((s*2)) assets/app.png --out /tmp/icon.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
+          iconutil -c icns /tmp/icon.iconset -o "$A/Contents/Resources/iconfile.icns"
+          sed "s/__VERSION__/$V/g" assets/Info.plist > "$A/Contents/Info.plist"
+          codesign --force --deep --sign - "$A"
+          codesign --verify --deep --strict "$A"
+          cd dist && ditto -c -k --keepParent Platine.app Platine-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/Platine-macOS.zip
+
+  release:
+    name: Publier
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Empreintes SHA-256
+        run: cd dist && sha256sum Platine-Windows.exe Platine-macOS.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          N="notes/$V.md"
+          if [ ! -f "$N" ]; then echo "Améliorations et corrections." > /tmp/notes.md; N=/tmp/notes.md; fi
+          gh release create "$GITHUB_REF_NAME" dist/Platine-Windows.exe dist/Platine-macOS.zip dist/SHA256SUMS.txt --title "Platine $V" --notes-file "$N"

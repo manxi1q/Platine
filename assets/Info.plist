@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Platine</string>
+  <key>CFBundleDisplayName</key><string>Platine</string>
+  <key>CFBundleExecutable</key><string>Platine</string>
+  <key>CFBundleIdentifier</key><string>ca.studiomanix.platine</string>
+  <key>CFBundleIconFile</key><string>iconfile</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
+  <key>CFBundleVersion</key><string>__VERSION__</string>
+  <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Studio Manix</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Platine lit la musique de tes disques externes.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Platine lit la musique de tes partages réseau.</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>Audio</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array><string>public.audio</string><string>org.xiph.flac</string><string>public.mp3</string><string>com.apple.m4a-audio</string><string>com.microsoft.waveform-audio</string><string>public.aiff-audio</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

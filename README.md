@@ -20,8 +20,9 @@ Ensuite, Platine se met à jour tout seul (Paramètres → Mises à jour).
 
 ## Compiler
 
-Les versions sont compilées par GitHub Actions (`.github/workflows/release.yml`) à chaque étiquette `vX.Y.Z`.
-Pour changer de version : `scripts/version.sh X.Y.Z`, puis ajouter `notes/X.Y.Z.md` (notes affichées dans l'app).
+Les versions sont compilées par GitHub Actions (`.github/workflows/release.yml`).
+Pour publier : `scripts/version.sh X.Y.Z`, ajouter `notes/X.Y.Z.md` (notes affichées dans l'app), pousser,
+puis lancer le workflow « Compiler et publier » avec « publier » coché (ou pousser une étiquette `vX.Y.Z`).
 
 Pile : Go 1.24, [Wails v2](https://wails.io), interface HTML/CSS/JS sans framework (`frontend/dist`).
 

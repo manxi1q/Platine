@@ -54,10 +54,14 @@ func main() {
 			if !app.grav.Running() {
 				return false
 			}
+			btns := quitButtons
+			if btns[0] == "Quitter" {
+				btns = []string{T("Quitter"), T("Annuler")}
+			}
 			r, _ := wr.MessageDialog(ctx, wr.MessageDialogOptions{Type: wr.QuestionDialog, Title: "Platine",
-				Message: "Une gravure est en cours. Quitter quand même ? Les copies inachevées seront effacées (tes originaux ne sont pas touchés).",
-				Buttons: quitButtons, DefaultButton: quitButtons[len(quitButtons)-1]})
-			if r == quitButtons[0] || r == "Yes" || r == "Oui" {
+				Message: T("Une gravure est en cours. Quitter quand même ? Les copies inachevées seront effacées (tes originaux ne sont pas touchés)."),
+				Buttons: btns, DefaultButton: btns[len(btns)-1]})
+			if r == btns[0] || r == "Yes" || r == "Oui" {
 				app.grav.Stop()
 				return false
 			}
@@ -107,8 +111,8 @@ func (p *wailsPlatform) Emit(name string, data any) {
 var audioPattern = "*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.wav;*.aif;*.aiff;*.wma;*.ape;*.wv;*.tta;*.dsf;*.dff;*.mka;*.mp2;*.ac3;*.m4b;*.caf;*.webm"
 
 func (p *wailsPlatform) OpenFiles() []string {
-	r, err := wr.OpenMultipleFilesDialog(p.ctx, wr.OpenDialogOptions{Title: "Ouvrir des fichiers audio",
-		Filters: []wr.FileFilter{{DisplayName: "Fichiers audio", Pattern: audioPattern}, {DisplayName: "Tous les fichiers", Pattern: "*.*"}}})
+	r, err := wr.OpenMultipleFilesDialog(p.ctx, wr.OpenDialogOptions{Title: T("Ouvrir des fichiers audio"),
+		Filters: []wr.FileFilter{{DisplayName: T("Fichiers audio"), Pattern: audioPattern}, {DisplayName: T("Tous les fichiers"), Pattern: "*.*"}}})
 	if err != nil {
 		return nil
 	}
@@ -116,15 +120,15 @@ func (p *wailsPlatform) OpenFiles() []string {
 }
 
 func (p *wailsPlatform) OpenFolder() string {
-	r, _ := wr.OpenDirectoryDialog(p.ctx, wr.OpenDialogOptions{Title: "Choisir un dossier de musique"})
+	r, _ := wr.OpenDirectoryDialog(p.ctx, wr.OpenDialogOptions{Title: T("Choisir un dossier de musique")})
 	return r
 }
 
 func (p *wailsPlatform) Quit() { wr.Quit(p.ctx) }
 
 func (p *wailsPlatform) PickFiles(title, pattern string) []string {
-	r, err := wr.OpenMultipleFilesDialog(p.ctx, wr.OpenDialogOptions{Title: title,
-		Filters: []wr.FileFilter{{DisplayName: "Fichiers audio et vidéo", Pattern: pattern}, {DisplayName: "Tous les fichiers", Pattern: "*.*"}}})
+	r, err := wr.OpenMultipleFilesDialog(p.ctx, wr.OpenDialogOptions{Title: T(title),
+		Filters: []wr.FileFilter{{DisplayName: T("Fichiers audio et vidéo"), Pattern: pattern}, {DisplayName: T("Tous les fichiers"), Pattern: "*.*"}}})
 	if err != nil {
 		return nil
 	}
@@ -132,12 +136,12 @@ func (p *wailsPlatform) PickFiles(title, pattern string) []string {
 }
 
 func (p *wailsPlatform) PickFolder(title, current string) string {
-	r, _ := wr.OpenDirectoryDialog(p.ctx, wr.OpenDialogOptions{Title: title, DefaultDirectory: current, CanCreateDirectories: true})
+	r, _ := wr.OpenDirectoryDialog(p.ctx, wr.OpenDialogOptions{Title: T(title), DefaultDirectory: current, CanCreateDirectories: true})
 	return r
 }
 
 func (p *wailsPlatform) PickImage(title string) string {
-	r, _ := wr.OpenFileDialog(p.ctx, wr.OpenDialogOptions{Title: title,
-		Filters: []wr.FileFilter{{DisplayName: "Images (JPG, PNG, WebP, BMP)", Pattern: "*.jpg;*.jpeg;*.png;*.webp;*.bmp"}}})
+	r, _ := wr.OpenFileDialog(p.ctx, wr.OpenDialogOptions{Title: T(title),
+		Filters: []wr.FileFilter{{DisplayName: T("Images (JPG, PNG, WebP, BMP)"), Pattern: "*.jpg;*.jpeg;*.png;*.webp;*.bmp"}}})
 	return r
 }

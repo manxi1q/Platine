@@ -18,7 +18,7 @@ window.Grav = (() => {
   const fmtDur = (d) => { if (!d || d <= 0) return ""; const t = Math.round(d), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
   const fmtLong = (d) => { const t = Math.round(d || 0), h = Math.floor(t / 3600), m = Math.round((t % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, "0")}` : t >= 60 ? `${Math.round(t / 60)} min` : `${t} s`; };
   const fmtSize = (b) => { if (!b) return ""; const u = ["o", "Ko", "Mo", "Go"]; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return `${b.toFixed(i >= 2 ? 1 : 0).replace(".", ",")} ${u[i]}`; };
-  const khz = (r) => (r / 1000).toLocaleString("fr-CA") + " kHz";
+  const khz = (r) => (r / 1000).toLocaleString(I18N.locale()) + " kHz";
 
   /* ------------------------------------------------------------ Fenêtre de confirmation */
   let mres = null;
@@ -133,7 +133,7 @@ window.Grav = (() => {
   function renderDest() {
     const p = G.cfg.outDir || "";
     $("#g-outdir-name").textContent = p ? base(p) || p : "Choisir un dossier…";
-    $("#g-outdir-path").textContent = p ? p + (G.cfg.byAlbum ? "\\Artiste - Album" : "") : "";
+    $("#g-outdir-path").innerHTML = p ? `<span data-notr>${esc(p)}</span>${G.cfg.byAlbum ? "\\<span>Artiste - Album</span>" : ""}` : "";
     $("#g-outdir").title = p;
     $("#g-outdir").classList.toggle("bad", !!G.outErr);
     $("#g-outdir-err").textContent = G.outErr;
@@ -362,7 +362,7 @@ window.Grav = (() => {
     const body = `<div class="gm-rows">
         <span>Format</span><b>${esc(f.name)}${esc(q)}</b>
         ${norm && !f.copy ? `<span>Volume</span><b>${esc(G.norms[norm])}</b>` : ""}
-        <span>Destination</span><b class="gm-path">${esc(G.cfg.outDir)}${G.cfg.byAlbum ? "\\<i>Artiste - Album</i>" : ""}</b>
+        <span>Destination</span><b class="gm-path"><span data-notr>${esc(G.cfg.outDir)}</span>${G.cfg.byAlbum ? "\\<i>Artiste - Album</i>" : ""}</b>
         <span>Étiquettes</span><b>${G.cfg.keepMeta ? "gardées" : "retirées"}${edited ? ` · changements sur ${plural(edited, "fichier")}` : ""}</b>
         <span>Nom déjà pris</span><b>${G.cfg.exists === "skip" ? "la copie n'est pas gravée" : "« (1) » est ajouté au nom"}</b>
       </div>
@@ -395,10 +395,10 @@ window.Grav = (() => {
   function mrowHTML(it) {
     const m = G.meta.get(it.id);
     const th = m && m.cover ? `<img src="${m.cover}" alt="">` : badge(it.ext);
-    let sub = it.info || "";
-    if (m && (m.tags.artist || m.tags.title)) sub = [m.tags.artist, m.tags.title].filter(Boolean).join(" — ");
+    let sub = it.info || "", user = false;
+    if (m && (m.tags.artist || m.tags.title)) { sub = [m.tags.artist, m.tags.title].filter(Boolean).join(" — "); user = true; }
     return `<label class="gcheck"><input type="checkbox" ${G.msel.has(it.id) ? "checked" : ""}><span></span></label><span class="gm-th">${th}</span>
-      <div class="gm-tx"><div class="gm-nm"><span>${esc(it.name)}</span>${it.edited ? '<i class="gdot" title="Changements préparés"></i>' : ""}</div><div class="gm-sb">${esc(sub)}</div></div>`;
+      <div class="gm-tx"><div class="gm-nm"><span>${esc(it.name)}</span>${it.edited ? '<i class="gdot" title="Changements préparés"></i>' : ""}</div><div class="gm-sb"${user ? " data-notr" : ""}>${esc(sub)}</div></div>`;
   }
   function renderMList() {
     const box = $("#g-mrows");
@@ -626,7 +626,7 @@ window.Grav = (() => {
     $("#g-loud").innerHTML = `<span class="gshim" style="width:160px"></span>`;
     try {
       const l = await A().GravMeasureLoudness(id);
-      const f = (v) => (v === "-inf" ? "−∞" : Number(v).toLocaleString("fr-CA", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−"));
+      const f = (v) => (v === "-inf" ? "−∞" : Number(v).toLocaleString(I18N.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−"));
       $("#g-loud").innerHTML = `<div><b>${f(l.I)}</b><small>LUFS</small></div><div><b>${f(l.TP)}</b><small>dBTP</small></div><div><b>${f(l.LRA)}</b><small>LU</small></div>`;
     } catch (err) { $("#g-loud").innerHTML = ""; toast("Mesure impossible : " + esc(err), "err"); }
     btn.disabled = false;

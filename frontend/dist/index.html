@@ -253,7 +253,9 @@
           <div class="settings">
             <div class="card set">
               <h4>Apparence</h4>
-              <div class="srow col"><div><b>Thème</b><small>« Système » suit le mode clair ou sombre de Windows.</small></div>
+              <div class="srow"><div><b>Langue</b><small>Langue de l'interface. « Automatique » suit celle de ton système, sinon l'anglais.</small></div>
+                <div class="select"><select id="set-lang"><option value="auto">Automatique (langue du système)</option><option value="fr" data-notr>Français</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="zh" data-notr>中文（简体）</option></select></div></div>
+              <div class="srow col"><div><b>Thème</b><small>« Système » suit le mode clair ou sombre de ton ordinateur.</small></div>
                 <div class="seg" id="set-theme"><button data-v="system"><i data-icon="monitor"></i>Système</button><button data-v="light"><i data-icon="sun"></i>Clair</button><button data-v="dark"><i data-icon="moon"></i>Sombre</button></div></div>
               <div class="srow col"><div><b>Couleur d'accent</b><small>« Pochette » prend la couleur dominante de l'album en cours.</small></div>
                 <div class="swatches" id="swatches"></div></div>
@@ -394,6 +396,8 @@
   </div>
   <div class="gmodal-back" id="g-modal" hidden><div class="gmodal glass" role="dialog" aria-modal="true"><h3 id="g-modal-title"></h3><div class="gmodal-body" id="g-modal-body"></div><div class="gmodal-foot" id="g-modal-foot"></div></div></div>
 
+  <script src="i18n-data.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="gravure.js"></script>
 </body>

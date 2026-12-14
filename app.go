@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-const appVersion = "2.1.0"
+const appVersion = "2.2.0"
 
 // Platform : fonctions qui dépendent de l'environnement (Wails sous Windows, serveur de dev ailleurs).
 type Platform interface {
@@ -42,6 +42,7 @@ type Config struct {
 	EQ            *EQConfig `json:"eq"`
 	LyricsOnline  bool      `json:"lyricsOnline"`
 	LyricsSources []string  `json:"lyricsSources"`
+	Lang          string    `json:"lang"` // auto, fr, en, es, zh
 	AutoUpdate    bool      `json:"autoUpdate"`
 	SkipVersion   string    `json:"skipVersion"`
 	Folders       []string  `json:"folders"`

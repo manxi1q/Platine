@@ -55,7 +55,7 @@ func osOptions(o *options.App, app *App, plat *wailsPlatform) {
 	o.Mac = &mac.Options{
 		TitleBar:   mac.TitleBarHiddenInset(),
 		Appearance: mac.DefaultAppearance,
-		About:      &mac.AboutInfo{Title: "Platine " + appVersion, Message: "Lecteur audio · Studio Manix", Icon: appIconPNG},
+		About:      &mac.AboutInfo{Title: "Platine " + appVersion, Message: T("Lecteur audio · Studio Manix"), Icon: appIconPNG},
 		// « Ouvrir avec Platine » depuis le Finder
 		OnFileOpen: func(path string) {
 			plat.Emit("open:tracks", app.lib.Resolve([]string{path}))

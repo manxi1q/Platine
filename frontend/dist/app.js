@@ -58,7 +58,7 @@ function setIcon(el, n) { el.dataset.icon = n; el.innerHTML = icon(n); }
 
 /* ================================================================ Utilitaires */
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const nf = (n, d = 1) => Number(n).toLocaleString("fr-CA", { maximumFractionDigits: d });
+const nf = (n, d = 1) => Number(n).toLocaleString(I18N.locale(), { maximumFractionDigits: d });
 const khz = (r) => nf(r / 1000, 1);
 function fmtTime(s) {
   if (!isFinite(s) || s < 0) s = 0;
@@ -71,7 +71,7 @@ function fmtLong(s) {
   if (m >= 60) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
   return `${m} min`;
 }
-const plural = (n, s, p) => `${n.toLocaleString("fr-CA")} ${n > 1 ? p || s + "s" : s}`;
+const plural = (n, s, p) => `${n.toLocaleString(I18N.locale())} ${n > 1 ? p || s + "s" : s}`;
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const chName = (n) => (n === 1 ? "Mono" : n === 2 ? "Stéréo" : n === 6 ? "5.1" : n === 8 ? "7.1" : n ? `${n} canaux` : "");
@@ -336,7 +336,7 @@ function renderAlbums() {
       <div class="acover${a.cover ? "" : " none"}">${a.cover ? `<img src="${coverURL(a.cover, 360)}" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : ""}
         ${qf.hi ? `<span class="atag" title="Hi-Res Lossless">${GLYPH}</span>` : ""}
         <button class="aplay" title="Lire l'album">${icon("play")}</button></div>
-      <h5 title="${esc(a.title)}">${esc(a.title)}</h5><p>${esc(a.artist || "Artiste inconnu")}${a.year ? " · " + a.year : ""}</p></div>`;
+      <h5 title="${esc(a.title)}">${esc(a.title)}</h5><p>${esc(artistLabel(a.artist))}${a.year ? " · " + a.year : ""}</p></div>`;
   }).join("");
   const n = S.lib.albums.length;
   $("#albums-sub").textContent = n ? `${plural(n, "album")} · ${plural(S.lib.tracks.length, "piste")}${q ? ` · ${plural(al.length, "résultat")}` : ""}` : "";
@@ -385,7 +385,7 @@ function renderAlbum() {
       <button class="btn btn-sm back" id="al-back"><i data-icon="back"></i>Retour</button>
       <div class="k">Album</div>
       <h2>${esc(a.title)}</h2>
-      <div class="ar">${esc(a.artist || "Artiste inconnu")}</div>
+      <div class="ar">${esc(artistLabel(a.artist))}</div>
       <div class="meta">${[a.year || "", plural(ts.length, "piste"), fmtLong(a.dur), a.discs > 1 ? plural(a.discs, "disque") : ""].filter(Boolean).join(" · ")}</div>
       <div class="album-meta${qf.hi ? " hi" : ""}">${qf.label ? `${GLYPH}<b>${qf.label}</b> · ` : ""}${esc(a.format)}${a.bits ? ` · ${a.bits} bits / ${khz(a.rate)} kHz` : ""}</div>
       <div class="row-btns">
@@ -806,8 +806,8 @@ function renderNow(full) {
     ma.style.backgroundImage = dk ? `url('${coverURL(dk, 160)}')` : art ? `url('${coverURL(t.cover, 160)}')` : "";
     if (!art) { S.palette = null; applyMesh(); }
   }
-  $("#now-title").textContent = t ? t.title : "Rien en lecture";
-  $("#now-artist").textContent = t ? t.artist || t.albumArtist || "Artiste inconnu" : "Ouvre un fichier ou choisis un album";
+  $("#now-title").textContent = t ? t.title : I18N.t("Rien en lecture");
+  $("#now-artist").textContent = t ? artistLabel(t.artist || t.albumArtist) : I18N.t("Ouvre un fichier ou choisis un album");
   $("#now-album").textContent = t ? [t.album, t.year || ""].filter(Boolean).join(" · ") : "";
   $("#bar-title").textContent = t ? t.title : "—";
   $("#bar-artist").textContent = t ? [t.artist || t.albumArtist, t.album].filter(Boolean).join(" — ") : "";
@@ -946,12 +946,12 @@ const TAGNAMES = {
 function renderDetails() {
   const t = cur(), box = $("#details");
   if (!t) { box.innerHTML = ""; return; }
-  const row = (k, v, cls = "") => (v ? `<dt>${k}</dt><dd class="${cls}">${esc(v)}</dd>` : "");
+  const row = (k, v, cls = "", user = false) => (v ? `<dt>${k}</dt><dd class="${cls}"${user ? " data-notr" : ""}>${esc(v)}</dd>` : "");
   const q = quality(t);
   let html = `<div class="sect">Fichier</div>` +
     row("Format", (t.codec === "alac" ? "ALAC" : t.format) + (t.codec ? ` (${t.codec})` : "")) +
     row("Résolution", t.lossless && t.bits ? `${t.bits} bits / ${khz(t.rate)} kHz` : t.rate ? `${khz(t.rate)} kHz` : "") +
-    row("Débit", t.kbps ? `${t.kbps.toLocaleString("fr-CA")} kb/s` : "") + row("Canaux", chName(t.channels)) +
+    row("Débit", t.kbps ? `${t.kbps.toLocaleString(I18N.locale())} kb/s` : "") + row("Canaux", chName(t.channels)) +
     row("Qualité", q.label || (t.lossless ? "Sans perte" : "Avec perte")) + row("Durée", fmtTime(t.dur)) +
     row("Taille", t.size ? nf(t.size / 1048576, 1) + " Mo" : "") +
     row("ReplayGain", t.hasRG ? `piste ${nf(t.rgTrack, 2)} dB${t.rgAlbum ? ` · album ${nf(t.rgAlbum, 2)} dB` : ""}` : "") +
@@ -964,7 +964,7 @@ function renderDetails() {
       .map(([k, v]) => [TAGNAMES[k.toLowerCase()] || k, v])
       .filter(([k, v]) => { const id = k + "\u0000" + v; if (seen.has(id)) return false; seen.add(id); return true; })
       .sort((a, b) => a[0].localeCompare(b[0], "fr"));
-    if (entries.length) html += `<div class="sect">Tous les tags</div>` + entries.map(([k, v]) => row(k, v)).join("");
+    if (entries.length) html += `<div class="sect">Tous les tags</div>` + entries.map(([k, v]) => row(k, v, "", true)).join("");
   }
   box.innerHTML = html;
   box.insertAdjacentHTML("beforeend", `<dt></dt><dd><button class="btn btn-sm" id="det-reveal"><i data-icon="external"></i>Afficher dans ${FILEMGR()}</button></dd>`);
@@ -1150,6 +1150,7 @@ $("#set-ambient").onchange = (e) => { S.cfg.ambient = e.target.checked; applyLay
 $("#set-glasslite").onchange = (e) => { S.cfg.glassLite = e.target.checked; applyLayout(); saveCfg(); };
 $("#set-gapless").onchange = (e) => { S.cfg.gapless = e.target.checked; saveCfg(); P.preloadNext(); };
 $("#set-resume").onchange = (e) => { S.cfg.resume = e.target.checked; saveCfg(); };
+$("#set-lang").onchange = (e) => { S.cfg.lang = e.target.value; applyLang(S.cfg.lang); saveCfg(); renderNow(); };
 $("#set-lyrics-online").onchange = (e) => {
   S.cfg.lyricsOnline = e.target.checked; saveCfg(); renderLyricSources();
   const t = cur();
@@ -1187,7 +1188,7 @@ $("#lyr-sources").addEventListener("click", (e) => {
 function renderFolders() {
   const f = S.lib.folders;
   $("#folders").innerHTML = f.length
-    ? f.map((p) => `<div class="folder"><i data-icon="folder"></i><span title="${esc(p)}">${esc(p)}</span><button class="ib" data-p="${esc(p)}" title="Retirer ce dossier">${icon("x")}</button></div>`).join("")
+    ? f.map((p) => `<div class="folder"><i data-icon="folder"></i><span data-notr title="${esc(p)}">${esc(p)}</span><button class="ib" data-p="${esc(p)}" title="Retirer ce dossier">${icon("x")}</button></div>`).join("")
     : `<div class="empty-note">Aucun dossier. Ajoute celui où sont tes FLAC.</div>`;
   hydrate($("#folders"));
   $$("#folders .ib").forEach((b) => (b.onclick = async () => { await api().RemoveLibraryFolder(b.dataset.p); }));
@@ -1447,6 +1448,15 @@ async function openPaths(paths) {
 }
 
 /* ================================================================ Démarrage */
+/* ================================================================ Langue */
+function applyLang(pref) {
+  const l = I18N.setLang(pref || "auto");
+  try { api().SetLang(l); } catch (e) {}
+  const sel = $("#set-lang");
+  if (sel) sel.value = pref || "auto";
+  return l;
+}
+
 /* ================================================================ Plateforme (Windows / Mac) */
 const IS_MAC = () => document.documentElement.dataset.os === "darwin";
 const FILEMGR = () => (IS_MAC() ? "le Finder" : "l'Explorateur");
@@ -1474,7 +1484,16 @@ document.addEventListener("pointermove", (e) => {
 
 /* ================================================================ Mises à jour */
 const U = { info: null, busy: false, timer: 0 };
+// notes de version : sections <!-- fr --> <!-- en --> <!-- es --> <!-- zh --> ; on garde celle de la langue choisie
+function notesFor(md) {
+  const parts = String(md || "").split(/<!--\s*(fr|en|es|zh)\s*-->/);
+  if (parts.length < 3) return md;
+  const by = {};
+  for (let i = 1; i < parts.length; i += 2) by[parts[i]] = parts[i + 1];
+  return by[I18N.lang()] || by.en || by.fr || md;
+}
 function mdNotes(md) {
+  md = notesFor(md);
   const lines = String(md || "").replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
   const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
   let html = "", inList = false;
@@ -1558,9 +1577,14 @@ function bindUpdates() {
   U.timer = setInterval(auto, 6 * 3600 * 1000);
 }
 
+// libellés venant du moteur pour les artistes (« Artistes variés »), traduits même dans le contenu de l'utilisateur
+const artistLabel = (x) => (!x ? I18N.t("Artiste inconnu") : x === "Artistes variés" ? I18N.t(x) : x);
+
 async function boot() {
+  I18N.start();
   hydrate();
   const d = await api().Init();
+  applyLang(d.config && d.config.lang);
   applyPlatform(d.platform);
   S.cfg = Object.assign({ layout: "sleeve" }, d.config);
   S.mediaUrl = d.mediaUrl;
@@ -1591,7 +1615,7 @@ async function boot() {
   rt().EventsOn("library:changed", reloadLibrary);
   rt().EventsOn("library:scan", (s) => {
     $("#scan").hidden = !s.running;
-    $("#scan-text").textContent = s.total ? `Analyse ${s.done.toLocaleString("fr-CA")} / ${s.total.toLocaleString("fr-CA")}` : "Analyse…";
+    $("#scan-text").textContent = s.total ? `Analyse ${s.done.toLocaleString(I18N.locale())} / ${s.total.toLocaleString(I18N.locale())}` : "Analyse…";
     if (!s.running) reloadLibrary();
   });
   rt().EventsOn("open:tracks", (ts) => { if (ts && ts.length) { playList(sortNatural(ts), 0); setView("now"); } });

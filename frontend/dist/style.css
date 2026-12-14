@@ -1076,3 +1076,10 @@ html[data-theme="light"] .updcard.glass { background: rgba(255,255,255,.88); }
 .upd-foot { display: flex; gap: 8px; margin-top: 12px; }
 .upd-foot .upd-skip { margin-right: auto; background: none; border-color: transparent; color: var(--text-3); padding: 0 4px; }
 .upd-foot .upd-skip:hover { color: var(--text); }
+
+/* Chinois : polices système adaptées */
+html[lang="zh-CN"] {
+  --font: "Segoe UI Variable Text", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+html[lang="zh-CN"][data-os="darwin"] { --font: -apple-system, "PingFang SC", system-ui, sans-serif; --display: -apple-system, "PingFang SC", system-ui, sans-serif; }

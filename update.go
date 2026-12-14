@@ -119,7 +119,7 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 	if info.Available {
 		switch {
 		case info.assetURL == "" || info.sumsURL == "":
-			info.Reason = "Cette version n'a pas encore de fichier pour ton système."
+			info.Reason = "Cette version n'a pas encore de fichier pour votre système."
 		default:
 			if r := updateBlocker(); r != "" {
 				info.Reason = r
@@ -152,7 +152,7 @@ func (a *App) InstallUpdate() error {
 		return fmt.Errorf("%s", info.Reason)
 	}
 	if a.grav != nil && a.grav.Running() {
-		return fmt.Errorf("une gravure est en cours : la mise à jour attendra qu'elle soit finie")
+		return fmt.Errorf("une conversion est en cours : la mise à jour attendra qu'elle soit finie")
 	}
 	want, err := expectedSum(info.sumsURL, updateAssetName)
 	if err != nil {

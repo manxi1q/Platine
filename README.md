@@ -5,7 +5,7 @@ Lecteur audio pour Windows et macOS, pensé pour les collections FLAC et les rip
 - CD qui tourne avec la pochette (ou l'image du disque, `discart.png`), fond animé tiré des couleurs de la pochette
 - Lecture FLAC jusqu'en hi-res, lecture enchaînée, ReplayGain, égaliseur 10 bandes
 - Paroles synchronisées (fichier `.lrc`, étiquettes, ou en ligne via LRCLIB et Lyrics.ovh)
-- **Gravure** : copies converties dans d'autres formats (MP3, AAC, FLAC, Opus…) avec éditeur d'étiquettes.
+- **Convertisseur** : copies converties dans d'autres formats (MP3, AAC, FLAC, Opus…) avec éditeur d'étiquettes.
   Les fichiers d'origine sont verrouillés : jamais modifiés, déplacés ni supprimés.
 - Mises à jour intégrées
 
@@ -28,7 +28,7 @@ Pile : Go 1.24, [Wails v2](https://wails.io), interface HTML/CSS/JS sans framewo
 
 ## FFmpeg
 
-Platine intègre FFmpeg (licence GPL) pour la Gravure et les formats que le moteur web ne lit pas :
+Platine intègre FFmpeg (licence GPL) pour le Convertisseur et les formats que le moteur web ne lit pas :
 
 - Windows : build « essentials » de [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) ([sources](https://github.com/GyanD/codexffmpeg))
 - macOS : build statique distribuée par [imageio-ffmpeg](https://github.com/imageio/imageio-binaries)

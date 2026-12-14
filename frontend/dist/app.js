@@ -260,8 +260,8 @@ function trackMenu(e, list, i) {
     ...(al ? [{ icon: "album", label: "Aller à l'album", fn: () => openAlbum(al.key) }] : []),
     { icon: "external", label: `Afficher dans ${FILEMGR()}`, fn: () => api().Reveal(t.path) },
     "-",
-    { icon: "lathe", label: "Envoyer à la Gravure", fn: () => Grav.addTracks([t]) },
-    ...(al && al.tracks.length > 1 ? [{ icon: "lathe", label: "Envoyer l'album à la Gravure", fn: () => Grav.addTracks(albumTracks(al)) }] : []),
+    { icon: "lathe", label: "Envoyer au Convertisseur", fn: () => Grav.addTracks([t]) },
+    ...(al && al.tracks.length > 1 ? [{ icon: "lathe", label: "Envoyer l'album au Convertisseur", fn: () => Grav.addTracks(albumTracks(al)) }] : []),
   ]);
 }
 
@@ -363,7 +363,7 @@ $("#album-grid").addEventListener("contextmenu", (e) => {
     "-",
     { icon: "external", label: `Afficher dans ${FILEMGR()}`, fn: () => api().Reveal(ts[0].path) },
     "-",
-    { icon: "lathe", label: "Envoyer à la Gravure", fn: () => Grav.addTracks(ts) },
+    { icon: "lathe", label: "Envoyer au Convertisseur", fn: () => Grav.addTracks(ts) },
   ]);
 });
 const albumTracks = (a) => a.tracks.map((id) => S.lib.byId.get(id)).filter(Boolean);
@@ -393,7 +393,7 @@ function renderAlbum() {
         <button class="btn" id="al-shuffle"><i data-icon="shuffle"></i>Aléatoire</button>
         <button class="btn" id="al-queue"><i data-icon="queue"></i>Ajouter à la file</button>
         <button class="btn" id="al-reveal"><i data-icon="external"></i>${FILEMGR_SHORT()}</button>
-        <button class="btn" id="al-grav" title="Ajoute l'album à la liste de gravure (rien n'est gravé avant ta confirmation)"><i data-icon="lathe"></i>Gravure</button>
+        <button class="btn" id="al-grav" title="Ajoute l'album à la liste de conversion (rien n'est converti avant votre confirmation)"><i data-icon="lathe"></i>Convertisseur</button>
       </div>
     </div>`;
   hydrate($("#album-hero"));
@@ -564,7 +564,7 @@ function renderUpNext() {
 $("#upnext").addEventListener("dblclick", (e) => { const r = e.target.closest(".qi"); if (r) { S.pos = +r.dataset.p; P.load(cur(), true, 0); afterQueueChange(); } });
 function renderQueue() {
   const box = $("#qlist");
-  if (!S.order.length) { box.innerHTML = `<div class="empty-note">La file d'attente est vide. Lance un album ou glisse des fichiers dans la fenêtre.</div>`; $("#queue-sub").textContent = ""; return; }
+  if (!S.order.length) { box.innerHTML = `<div class="empty-note">La file d'attente est vide. Lancez un album ou glissez des fichiers dans la fenêtre.</div>`; $("#queue-sub").textContent = ""; return; }
   const row = (qi, p) => {
     const t = S.queue[qi];
     return `<div class="qi${p === S.pos ? " cur" : ""}" data-p="${p}" draggable="${p > S.pos}">
@@ -807,7 +807,7 @@ function renderNow(full) {
     if (!art) { S.palette = null; applyMesh(); }
   }
   $("#now-title").textContent = t ? t.title : I18N.t("Rien en lecture");
-  $("#now-artist").textContent = t ? artistLabel(t.artist || t.albumArtist) : I18N.t("Ouvre un fichier ou choisis un album");
+  $("#now-artist").textContent = t ? artistLabel(t.artist || t.albumArtist) : I18N.t("Ouvrez un fichier ou choisissez un album");
   $("#now-album").textContent = t ? [t.album, t.year || ""].filter(Boolean).join(" · ") : "";
   $("#bar-title").textContent = t ? t.title : "—";
   $("#bar-artist").textContent = t ? [t.artist || t.albumArtist, t.album].filter(Boolean).join(" — ") : "";
@@ -894,13 +894,13 @@ function renderLyrics() {
     box.innerHTML = `<div class="empty-note lyr-wait"><span class="spin"></span>Recherche des paroles en ligne…</div>`;
   } else if (on && on.state === "none") {
     box.className = "lyrics";
-    box.innerHTML = `<div class="empty-note">Paroles introuvables dans ${esc((on.tried || []).join(" et ") || srcNames)}.<br>Tu peux aussi placer un fichier <code>.lrc</code> du même nom à côté de la piste.<br><button class="btn btn-sm" data-lyr="retry">Chercher de nouveau</button></div>`;
+    box.innerHTML = `<div class="empty-note">Paroles introuvables dans ${esc((on.tried || []).join(" et ") || srcNames)}.<br>Vous pouvez aussi placer un fichier <code>.lrc</code> du même nom à côté de la piste.<br><button class="btn btn-sm" data-lyr="retry">Chercher de nouveau</button></div>`;
   } else if (on && on.state === "error") {
     box.className = "lyrics";
     box.innerHTML = `<div class="empty-note">Impossible de joindre les sources de paroles (pas de connexion ?).<br><button class="btn btn-sm" data-lyr="retry">Réessayer</button></div>`;
   } else {
     box.className = "lyrics";
-    box.innerHTML = t ? `<div class="empty-note">Pas de paroles pour cette piste.<br>Place un fichier <code>.lrc</code> du même nom à côté de la piste pour des paroles synchronisées.${(S.cfg.lyricsSources || []).length ? `<br><button class="btn btn-sm" data-lyr="fetch">Chercher en ligne</button>` : ""}</div>` : "";
+    box.innerHTML = t ? `<div class="empty-note">Pas de paroles pour cette piste.<br>Placez un fichier <code>.lrc</code> du même nom à côté de la piste pour des paroles synchronisées.${(S.cfg.lyricsSources || []).length ? `<br><button class="btn btn-sm" data-lyr="fetch">Chercher en ligne</button>` : ""}</div>` : "";
   }
   S.lrcIdx = -1;
 }
@@ -1189,7 +1189,7 @@ function renderFolders() {
   const f = S.lib.folders;
   $("#folders").innerHTML = f.length
     ? f.map((p) => `<div class="folder"><i data-icon="folder"></i><span data-notr title="${esc(p)}">${esc(p)}</span><button class="ib" data-p="${esc(p)}" title="Retirer ce dossier">${icon("x")}</button></div>`).join("")
-    : `<div class="empty-note">Aucun dossier. Ajoute celui où sont tes FLAC.</div>`;
+    : `<div class="empty-note">Aucun dossier. Ajoutez celui où sont vos FLAC.</div>`;
   hydrate($("#folders"));
   $$("#folders .ib").forEach((b) => (b.onclick = async () => { await api().RemoveLibraryFolder(b.dataset.p); }));
   const alb = S.lib.albums.length, tr = S.lib.tracks.length;
@@ -1419,8 +1419,8 @@ addEventListener("dragenter", (e) => {
   const items = [...(e.dataTransfer.items || [])];
   const img = items.length === 1 && /^image\//.test(items[0].type);
   const grav = S.view === "gravure";
-  $("#drop b").textContent = grav ? "Dépose pour ajouter à la Gravure" : img ? "Dépose pour habiller le disque" : "Dépose pour écouter";
-  $("#drop span").textContent = grav ? "Rien n'est gravé avant ta confirmation" : img ? (cur() ? `Image du disque de « ${cur().album || "cet album"} », enregistrée dans son dossier` : "Fais d'abord jouer l'album") : "Fichiers ou dossiers";
+  $("#drop b").textContent = grav ? "Déposez pour ajouter au Convertisseur" : img ? "Déposez pour habiller le disque" : "Déposez pour écouter";
+  $("#drop span").textContent = grav ? "Rien n'est converti avant votre confirmation" : img ? (cur() ? `Image du disque de « ${cur().album || "cet album"} », enregistrée dans son dossier` : "Faites d'abord jouer l'album") : "Fichiers ou dossiers";
   $("#drop").classList.add("on");
 });
 addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("#drop").classList.remove("on"); } });
@@ -1429,7 +1429,7 @@ addEventListener("dragover", (e) => e.preventDefault());
 const IMG_RE = /\.(png|jpe?g|webp)$/i;
 async function setDiscImage(path) {
   const t = cur();
-  if (!t) return toast("Fais jouer l'album avant de déposer l'image du disque.", "err");
+  if (!t) return toast("Faites jouer l'album avant de déposer l'image du disque.", "err");
   try {
     const r = await api().SetDiscArt(t.id, path);
     S.disc = { id: t.id, key: r.key };
@@ -1509,7 +1509,7 @@ function renderUpdStatus() {
   if (!i) { $("#upd-status").textContent = "Mises à jour"; return; }
   if (i.available) {
     $("#upd-status").textContent = `Platine ${i.version} est disponible`;
-    $("#upd-detail").textContent = i.canInstall ? "Tu peux l'installer maintenant, Platine redémarrera tout seul." : i.reason;
+    $("#upd-detail").textContent = i.canInstall ? "Vous pouvez l'installer maintenant, Platine redémarrera tout seul." : i.reason;
   } else {
     $("#upd-status").textContent = "Platine est à jour";
     $("#upd-detail").textContent = `Version ${i.current || ""}.`;
@@ -1519,7 +1519,7 @@ function showUpdCard(force) {
   const i = U.info;
   if (!i || !i.available) return;
   if (!force && S.cfg.skipVersion === i.version) return;
-  $("#upd-sub").textContent = `Platine ${i.version} · tu as la ${i.current}`;
+  $("#upd-sub").textContent = `Platine ${i.version} · vous avez la ${i.current}`;
   $("#upd-notes").innerHTML = mdNotes(i.notes) || "<p>Améliorations et corrections.</p>";
   $("#upd-msg").hidden = !!i.canInstall;
   $("#upd-msg").textContent = i.canInstall ? "" : i.reason;
@@ -1542,7 +1542,7 @@ async function checkUpdate(manual) {
   $("#upd-check").disabled = false;
 }
 async function installUpdate() {
-  if (Grav.running()) { $("#upd-msg").hidden = false; $("#upd-msg").textContent = "Une gravure est en cours : la mise à jour attendra qu'elle soit finie."; return; }
+  if (Grav.running()) { $("#upd-msg").hidden = false; $("#upd-msg").textContent = "Une conversion est en cours : la mise à jour attendra qu'elle soit finie."; return; }
   U.busy = true;
   $("#upd-foot").hidden = true;
   $("#upd-prog").hidden = false;

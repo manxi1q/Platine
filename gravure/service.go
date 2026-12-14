@@ -232,13 +232,13 @@ var inputExtSet = func() map[string]bool {
 func InputPattern() string { return "*." + strings.Join(inputExts, ";*.") }
 
 func (a *Service) AddFiles() {
-	if paths := a.dlg.PickFiles("Ajouter des fichiers à graver"); len(paths) > 0 {
+	if paths := a.dlg.PickFiles("Ajouter des fichiers à convertir"); len(paths) > 0 {
 		a.AddPaths(paths)
 	}
 }
 
 func (a *Service) AddFolder() {
-	if p := a.dlg.PickFolder("Ajouter un dossier à graver (sous-dossiers inclus)", ""); p != "" {
+	if p := a.dlg.PickFolder("Ajouter un dossier à convertir (sous-dossiers inclus)", ""); p != "" {
 		a.AddPaths([]string{p})
 	}
 }
@@ -370,7 +370,7 @@ func (a *Service) ChooseFolder(current string) FolderPick {
 	if fi, err := os.Stat(current); err != nil || !fi.IsDir() {
 		current = ""
 	}
-	p := a.dlg.PickFolder("Choisir où graver les copies", current)
+	p := a.dlg.PickFolder("Choisir où enregistrer les copies", current)
 	if p == "" {
 		return FolderPick{}
 	}
@@ -429,7 +429,7 @@ func (a *Service) StartConversion(o ConvOptions) (int, error) {
 		s.Norm = normPresets[o.Norm]
 	}
 	if strings.TrimSpace(o.OutDir) == "" {
-		return 0, fmt.Errorf("choisis un dossier de destination")
+		return 0, fmt.Errorf("choisissez un dossier de destination")
 	}
 	if msg := a.CheckOutDir(o.OutDir); msg != "" {
 		return 0, fmt.Errorf("%s", msg)
@@ -480,7 +480,7 @@ func (a *Service) StartConversion(o ConvOptions) (int, error) {
 		}
 		for _, r := range roots {
 			if isWithin(dir, r) {
-				return fmt.Errorf("copie refusée : ce dossier fait partie de ta bibliothèque")
+				return fmt.Errorf("copie refusée : ce dossier fait partie de votre bibliothèque")
 			}
 		}
 		return nil
@@ -846,19 +846,19 @@ func (a *Service) CheckOutDir(dir string) string {
 
 func (a *Service) checkOutDirLocked(dir string) string {
 	if strings.TrimSpace(dir) == "" {
-		return "Choisis un dossier de destination."
+		return "Choisissez un dossier de destination."
 	}
 	if !filepath.IsAbs(dir) {
 		return "Chemin de destination invalide."
 	}
 	for _, r := range a.roots() {
 		if isWithin(dir, r) {
-			return "Ce dossier fait partie de ta bibliothèque (" + r + "). Les copies vont ailleurs, pour ne jamais se mêler à tes originaux."
+			return "Ce dossier fait partie de votre bibliothèque (" + r + "). Les copies vont ailleurs, pour ne jamais se mêler à vos originaux."
 		}
 	}
 	for _, id := range a.order {
 		if pathKey(filepath.Dir(a.items[id].Path)) == pathKey(dir) {
-			return "C'est le dossier d'origine de « " + filepath.Base(a.items[id].Path) + " ». Choisis un autre dossier."
+			return "C'est le dossier d'origine de « " + filepath.Base(a.items[id].Path) + " ». Choisissez un autre dossier."
 		}
 	}
 	return ""
@@ -866,8 +866,8 @@ func (a *Service) checkOutDirLocked(dir string) string {
 
 func (a *Service) defaultOutDir() string {
 	home, _ := os.UserHomeDir()
-	for _, c := range []string{filepath.Join(home, "Music", "Gravures Platine"), filepath.Join(home, "Documents", "Gravures Platine"),
-		filepath.Join(home, "Desktop", "Gravures Platine"), filepath.Join(home, "Gravures Platine")} {
+	for _, c := range []string{filepath.Join(home, "Music", "Conversions Platine"), filepath.Join(home, "Documents", "Conversions Platine"),
+		filepath.Join(home, "Desktop", "Conversions Platine"), filepath.Join(home, "Conversions Platine")} {
 		ok := true
 		for _, r := range a.roots() {
 			if isWithin(c, r) {

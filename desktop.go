@@ -59,7 +59,7 @@ func main() {
 				btns = []string{T("Quitter"), T("Annuler")}
 			}
 			r, _ := wr.MessageDialog(ctx, wr.MessageDialogOptions{Type: wr.QuestionDialog, Title: "Platine",
-				Message: T("Une gravure est en cours. Quitter quand même ? Les copies inachevées seront effacées (tes originaux ne sont pas touchés)."),
+				Message: T("Une conversion est en cours. Quitter quand même ? Les copies inachevées seront effacées (vos originaux ne sont pas touchés)."),
 				Buttons: btns, DefaultButton: btns[len(btns)-1]})
 			if r == btns[0] || r == "Yes" || r == "Oui" {
 				app.grav.Stop()

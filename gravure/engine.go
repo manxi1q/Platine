@@ -672,9 +672,9 @@ func Convert(ctx context.Context, in string, e *MetaEdits, s Settings, res *Rese
 	// fichier de travail, lui aussi créé de façon exclusive (ffmpeg -y n'écrase donc que ce fichier vide à nous)
 	tmp := ""
 	for i := 0; i < 50 && tmp == ""; i++ {
-		c := strings.TrimSuffix(out, ext) + ".gravure-en-cours" + ext
+		c := strings.TrimSuffix(out, ext) + ".conversion-en-cours" + ext
 		if i > 0 {
-			c = strings.TrimSuffix(out, ext) + fmt.Sprintf(".gravure-en-cours-%d", i) + ext
+			c = strings.TrimSuffix(out, ext) + fmt.Sprintf(".conversion-en-cours-%d", i) + ext
 		}
 		if f, err := os.OpenFile(c, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644); err == nil {
 			f.Close()

@@ -127,7 +127,7 @@ window.Grav = (() => {
 
   /* ------------------------------------------------------------ Destination (jamais dans la bibliothèque) */
   async function checkOut() {
-    G.outErr = G.cfg.outDir ? await A().GravCheckOutDir(G.cfg.outDir) : "Choisis où graver les copies.";
+    G.outErr = G.cfg.outDir ? await A().GravCheckOutDir(G.cfg.outDir) : "Choisissez où enregistrer les copies.";
     renderDest();
   }
   function renderDest() {
@@ -146,7 +146,7 @@ window.Grav = (() => {
     const r = await A().GravChooseFolder(G.cfg.outDir || "");
     if (!r || !r.path) return;
     if (r.error) {
-      await modal("Ce dossier n'est pas permis", `<p>${esc(r.error)}</p><p class="gm-lock">${icon("lock")}<span>Les copies ne vont jamais dans ta bibliothèque ni à côté des originaux. Choisis un autre dossier, par exemple sur une clé USB ou dans « Musique\\Gravures Platine ».</span></p>`, [{ label: "OK", primary: true, value: true }]);
+      await modal("Ce dossier n'est pas permis", `<p>${esc(r.error)}</p><p class="gm-lock">${icon("lock")}<span>Les copies ne vont jamais dans votre bibliothèque ni à côté des originaux. Choisissez un autre dossier, par exemple sur une clé USB ou dans « Musique\\Conversions Platine ».</span></p>`, [{ label: "OK", primary: true, value: true }]);
       return;
     }
     G.cfg.outDir = r.path;
@@ -168,9 +168,9 @@ window.Grav = (() => {
   function statusHTML(it) {
     switch (it.state) {
       case "running": { const p = Math.floor((it.progress || 0) * 100); return `<span class="gmini"><span>${p} %</span><i><b style="width:${p}%"></b></i></span>`; }
-      case "done": return `<span class="gst ok">${icon("check")}Gravée</span>`;
+      case "done": return `<span class="gst ok">${icon("check")}Convertie</span>`;
       case "error": return `<span class="gst bad">Erreur</span>`;
-      case "skipped": return `<span class="gst">Pas gravée</span>`;
+      case "skipped": return `<span class="gst">Pas convertie</span>`;
       case "cancelled": return `<span class="gst">Annulée</span>`;
       default: return G.running && G.batch.has(it.id) ? `<span class="gst">En attente</span>` : "";
     }
@@ -218,7 +218,7 @@ window.Grav = (() => {
     $("#g-edited").hidden = !G.order.some((id) => G.items.get(id).edited);
     let dur = 0, size = 0;
     G.order.forEach((id) => { const it = G.items.get(id); dur += it.dur || 0; size += it.size || 0; });
-    $("#g-sub").textContent = n ? `${plural(n, "fichier")} · ${fmtLong(dur)} · ${fmtSize(size)}` : "Des copies de ta musique, dans le format de ton choix.";
+    $("#g-sub").textContent = n ? `${plural(n, "fichier")} · ${fmtLong(dur)} · ${fmtSize(size)}` : "Des copies de votre musique, dans le format de votre choix.";
     updateRun();
   }
   function select(id, e) {
@@ -265,7 +265,7 @@ window.Grav = (() => {
     ]);
   });
   function showError(it) {
-    modal("La gravure de cette copie a échoué", `<p><b>${esc(it.name)}</b><br>${esc(it.err)}</p>${it.detail ? `<pre>${esc(it.detail)}</pre>` : ""}<p class="gm-lock">${icon("lock")}<span>L'original n'a pas été touché.</span></p>`, [{ label: "Fermer", primary: true }]);
+    modal("La conversion de cette copie a échoué", `<p><b>${esc(it.name)}</b><br>${esc(it.err)}</p>${it.detail ? `<pre>${esc(it.detail)}</pre>` : ""}<p class="gm-lock">${icon("lock")}<span>L'original n'a pas été touché.</span></p>`, [{ label: "Fermer", primary: true }]);
   }
   async function removeItems(ids) {
     ids = ids.filter((id) => G.items.get(id) && G.items.get(id).state !== "running");
@@ -279,7 +279,7 @@ window.Grav = (() => {
   async function clearAll() {
     if (!G.order.length) return;
     const edited = G.order.filter((id) => G.items.get(id).edited).length;
-    const ok = await modal("Vider la liste ?", `<p>Les ${plural(G.order.length, "fichier")} sont seulement retirés de la liste de gravure. Rien n'est effacé de ton ordinateur.</p>` +
+    const ok = await modal("Vider la liste ?", `<p>Les ${plural(G.order.length, "fichier")} sont seulement retirés de la liste de conversion. Rien n'est effacé de votre ordinateur.</p>` +
       (edited ? `<p>Les changements d'étiquettes préparés pour ${plural(edited, "fichier")} seront perdus.</p>` : ""),
       [{ label: "Annuler", value: false, safe: true }, { label: "Vider la liste", primary: true, value: true }]);
     if (ok) removeItems([...G.order]);
@@ -287,8 +287,8 @@ window.Grav = (() => {
   $("#g-more").onclick = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     contextMenu({ preventDefault() {}, clientX: r.left, clientY: r.bottom + 6 }, [
-      { icon: "x", label: "Retirer la sélection de la liste", fn: () => (G.sel.size ? removeItems([...G.sel]) : toast("Sélectionne d'abord des fichiers dans la liste.")) },
-      { icon: "check", label: "Retirer les copies gravées", fn: () => removeItems(G.order.filter((id) => ["done", "skipped"].includes(G.items.get(id).state))) },
+      { icon: "x", label: "Retirer la sélection de la liste", fn: () => (G.sel.size ? removeItems([...G.sel]) : toast("Sélectionnez d'abord des fichiers dans la liste.")) },
+      { icon: "check", label: "Retirer les copies converties", fn: () => removeItems(G.order.filter((id) => ["done", "skipped"].includes(G.items.get(id).state))) },
       { icon: "trash", label: "Vider la liste", fn: clearAll },
     ]);
   };
@@ -306,7 +306,7 @@ window.Grav = (() => {
       const fin = b.filter((it) => ["done", "error", "skipped"].includes(it.state));
       const errs = b.filter((it) => it.state === "error").length;
       const p = b.length ? b.reduce((s, it) => s + (["done", "error", "skipped"].includes(it.state) ? 1 : it.state === "running" ? it.progress || 0 : 0), 0) / b.length : 0;
-      $("#g-run-title").textContent = `Gravure en cours · ${Math.floor(p * 100)} %`;
+      $("#g-run-title").textContent = `Conversion en cours · ${Math.floor(p * 100)} %`;
       $("#g-run-detail").textContent = `${fin.length} sur ${b.length}` + (errs ? ` · ${plural(errs, "erreur")}` : "");
       bar.style.width = p * 100 + "%";
       btn.className = "btn gbig stop";
@@ -318,9 +318,9 @@ window.Grav = (() => {
     const todo = items.filter((it) => it.state !== "done").length;
     if (!items.length) {
       $("#g-run-title").textContent = "Prêt";
-      $("#g-run-detail").textContent = G.engine ? "Ajoute des fichiers à graver" : "Préparation du moteur audio…";
+      $("#g-run-detail").textContent = G.engine ? "Ajoutez des fichiers à convertir" : "Préparation du moteur audio…";
       bar.style.width = "0";
-      btn.innerHTML = `${icon("lathe")}<span>Graver</span>`;
+      btn.innerHTML = `${icon("lathe")}<span>Convertir</span>`;
       btn.disabled = true;
       return;
     }
@@ -328,10 +328,10 @@ window.Grav = (() => {
     if (G.last && todo === 0) { bar.parentNode.classList.add("done"); bar.style.width = "100%"; } else if (!G.last) bar.style.width = "0";
     if (G.last) {
       const s = G.last;
-      $("#g-run-title").textContent = s.errors ? "Terminé, avec des erreurs" : s.cancelled ? "Gravure arrêtée" : "Copies gravées";
+      $("#g-run-title").textContent = s.errors ? "Terminé, avec des erreurs" : s.cancelled ? "Conversion arrêtée" : "Copies converties";
       const parts = [plural(s.ok, "copie")];
       if (s.errors) parts.push(plural(s.errors, "erreur"));
-      if (s.skipped) parts.push(plural(s.skipped, "pas gravée", "pas gravées"));
+      if (s.skipped) parts.push(plural(s.skipped, "pas convertie", "pas converties"));
       if (s.cancelled) parts.push(plural(s.cancelled, "annulée"));
       $("#g-run-detail").textContent = parts.join(" · ");
     } else {
@@ -339,12 +339,12 @@ window.Grav = (() => {
       $("#g-run-title").textContent = G.outErr ? "Destination à choisir" : "Prêt";
       $("#g-run-detail").textContent = `${f ? f.short : ""} · vers ${base(G.cfg.outDir || "") || "…"}`;
     }
-    btn.innerHTML = todo ? `${icon("lathe")}<span>Graver ${todo > 1 ? todo + " copies" : "1 copie"}</span>` : `${icon("lathe")}<span>Graver de nouveau</span>`;
+    btn.innerHTML = todo ? `${icon("lathe")}<span>Convertir ${todo > 1 ? todo + " copies" : "1 copie"}</span>` : `${icon("lathe")}<span>Convertir de nouveau</span>`;
   }
 
   $("#g-go").onclick = async () => {
     if (G.running) {
-      const stop = await modal("Arrêter la gravure ?", `<p>Les copies déjà gravées sont gardées. La copie en cours est effacée (c'est une copie inachevée, jamais un original).</p>`,
+      const stop = await modal("Arrêter la conversion ?", `<p>Les copies déjà converties sont gardées. La copie en cours est effacée (c'est une copie inachevée, jamais un original).</p>`,
         [{ label: "Continuer", value: false, safe: true }, { label: "Arrêter", primary: true, value: true }]);
       if (stop && G.running) { $("#g-go").disabled = true; $("#g-run-title").textContent = "Arrêt en cours…"; A().GravCancel(); }
       return;
@@ -364,11 +364,11 @@ window.Grav = (() => {
         ${norm && !f.copy ? `<span>Volume</span><b>${esc(G.norms[norm])}</b>` : ""}
         <span>Destination</span><b class="gm-path"><span data-notr>${esc(G.cfg.outDir)}</span>${G.cfg.byAlbum ? "\\<i>Artiste - Album</i>" : ""}</b>
         <span>Étiquettes</span><b>${G.cfg.keepMeta ? "gardées" : "retirées"}${edited ? ` · changements sur ${plural(edited, "fichier")}` : ""}</b>
-        <span>Nom déjà pris</span><b>${G.cfg.exists === "skip" ? "la copie n'est pas gravée" : "« (1) » est ajouté au nom"}</b>
+        <span>Nom déjà pris</span><b>${G.cfg.exists === "skip" ? "la copie n'est pas convertie" : "« (1) » est ajouté au nom"}</b>
       </div>
       <p class="gm-lock">${icon("lock")}<span>${n > 1 ? `Les ${n} fichiers d'origine restent verrouillés` : "Le fichier d'origine reste verrouillé"} : ni modifiés, ni déplacés, ni supprimés. Aucun fichier existant ne sera remplacé.</span></p>`;
-    const ok = await modal(n > 1 ? `Graver ${n} copies ?` : "Graver 1 copie ?", body,
-      [{ label: "Annuler", value: false, safe: true }, { label: n > 1 ? `Graver ${n} copies` : "Graver la copie", primary: true, value: true }]);
+    const ok = await modal(n > 1 ? `Convertir ${n} copies ?` : "Convertir 1 copie ?", body,
+      [{ label: "Annuler", value: false, safe: true }, { label: n > 1 ? `Convertir ${n} copies` : "Convertir la copie", primary: true, value: true }]);
     if (!ok) return;
     const opts = {
       format: fmtIdx(), quality: +($("#g-quality").value || -1), depth: +($("#g-depth").value || -1),
@@ -402,7 +402,7 @@ window.Grav = (() => {
   }
   function renderMList() {
     const box = $("#g-mrows");
-    box.innerHTML = G.order.length ? "" : `<p class="gm-none">Ajoute d'abord des fichiers dans l'onglet Copies.</p>`;
+    box.innerHTML = G.order.length ? "" : `<p class="gm-none">Ajoutez d'abord des fichiers dans l'onglet Copies.</p>`;
     for (const id of G.order) {
       const el = document.createElement("div");
       el.className = "gmrow" + (G.msel.has(id) ? " sel" : "");
@@ -512,7 +512,7 @@ window.Grav = (() => {
       $("#g-mkicker").textContent = `${ms.length} fichiers sélectionnés`;
       const t = common(ms, (m) => m.tags.album || ""), a = common(ms, (m) => m.tags.artist || m.tags.album_artist || "");
       $("#g-mtitle").textContent = !t.mixed && t.value ? t.value : "Changement groupé";
-      $("#g-martist").textContent = !a.mixed && a.value ? a.value : "Seuls les champs que tu modifies changent.";
+      $("#g-martist").textContent = !a.mixed && a.value ? a.value : "Seuls les champs que vous modifiez changent.";
     }
   }
   function cover() {
@@ -608,7 +608,7 @@ window.Grav = (() => {
     toast(`${plural(n, "piste")} numérotée${n > 1 ? "s" : ""} dans l'ordre de la liste.`);
   };
   $("#g-tool-clear").onclick = async () => {
-    const ok = await modal("Vider toutes les étiquettes des copies ?", `<p>Les copies des fichiers sélectionnés seront gravées sans étiquettes. Tu peux revenir en arrière avec « Annuler les changements ».</p><p class="gm-lock">${icon("lock")}<span>Les originaux gardent toutes leurs étiquettes.</span></p>`,
+    const ok = await modal("Vider toutes les étiquettes des copies ?", `<p>Les copies des fichiers sélectionnés seront converties sans étiquettes. Vous pouvez revenir en arrière avec « Annuler les changements ».</p><p class="gm-lock">${icon("lock")}<span>Les originaux gardent toutes leurs étiquettes.</span></p>`,
       [{ label: "Annuler", value: false, safe: true }, { label: "Vider les étiquettes", primary: true, value: true }]);
     if (!ok) return;
     const ids = [...G.msel];
@@ -665,8 +665,8 @@ window.Grav = (() => {
       const added = d.items || [];
       added.forEach((it) => { G.items.set(it.id, it); G.order.push(it.id); });
       if (d.requested && !d.found) toast("Aucun fichier audio ou vidéo reconnu.", "err");
-      else if (d.found && !added.length) toast("Ces fichiers sont déjà dans la liste de gravure.");
-      else if (added.length) toast(`${plural(added.length, "fichier ajouté", "fichiers ajoutés")} à la Gravure. Rien n'est gravé avant ta confirmation.`, "", S.view !== "gravure" ? { label: "Voir", fn: () => open() } : null);
+      else if (d.found && !added.length) toast("Ces fichiers sont déjà dans la liste de conversion.");
+      else if (added.length) toast(`${plural(added.length, "fichier ajouté", "fichiers ajoutés")} au Convertisseur. Rien n'est converti avant votre confirmation.`, "", S.view !== "gravure" ? { label: "Voir", fn: () => open() } : null);
       G.last = null;
       renderRows();
       if (G.tab === "tags") renderMList();
@@ -693,9 +693,9 @@ window.Grav = (() => {
       renderFormat();
       G.order.forEach(updateRow);
       updateRun();
-      const parts = [plural(s.ok, "copie gravée", "copies gravées")];
+      const parts = [plural(s.ok, "copie convertie", "copies converties")];
       if (s.errors) parts.push(plural(s.errors, "erreur"));
-      if (s.skipped) parts.push(plural(s.skipped, "pas gravée", "pas gravées"));
+      if (s.skipped) parts.push(plural(s.skipped, "pas convertie", "pas converties"));
       toast(parts.join(", ") + ".", s.errors ? "err" : "", s.lastOut ? { label: "Afficher", fn: () => A().GravReveal(s.lastOut) } : null, 7000);
       if (G.cfg.sound && (s.ok || s.errors)) chime(s.errors > 0);
     });
@@ -726,7 +726,7 @@ window.Grav = (() => {
     // depuis la bibliothèque : ajoute à la liste, ne lance rien
     addTracks: (tracks) => { const ids = tracks.map((t) => t.id); if (ids.length) A().GravAddTracks(ids); },
     addPaths: (paths) => A().GravAddPaths(paths),
-    confirmQuit: () => modal("Une gravure est en cours", `<p>Si tu quittes maintenant, la copie en cours sera effacée (c'est une copie inachevée). Les copies déjà gravées sont gardées.</p><p class="gm-lock">${icon("lock")}<span>Tes originaux ne sont pas touchés.</span></p>`,
-      [{ label: "Continuer la gravure", value: false, safe: true }, { label: "Quitter", primary: true, value: true }]),
+    confirmQuit: () => modal("Une conversion est en cours", `<p>Si vous quittez maintenant, la copie en cours sera effacée (c'est une copie inachevée). Les copies déjà converties sont gardées.</p><p class="gm-lock">${icon("lock")}<span>Vos originaux ne sont pas touchés.</span></p>`,
+      [{ label: "Continuer la conversion", value: false, safe: true }, { label: "Quitter", primary: true, value: true }]),
   };
 })();

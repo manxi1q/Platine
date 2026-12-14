@@ -15,11 +15,11 @@
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Studio Manix</string>
-  <key>NSDesktopFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
-  <key>NSDocumentsFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
-  <key>NSDownloadsFolderUsageDescription</key><string>Platine lit la musique que tu y gardes.</string>
-  <key>NSRemovableVolumesUsageDescription</key><string>Platine lit la musique de tes disques externes.</string>
-  <key>NSNetworkVolumesUsageDescription</key><string>Platine lit la musique de tes partages réseau.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Platine lit la musique que vous y gardez.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Platine lit la musique que vous y gardez.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Platine lit la musique que vous y gardez.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Platine lit la musique de vos disques externes.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Platine lit la musique de vos partages réseau.</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>

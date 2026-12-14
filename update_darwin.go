@@ -47,11 +47,11 @@ func updateBlocker() string {
 		return err.Error()
 	}
 	if strings.Contains(b, "/AppTranslocation/") {
-		return "Glisse Platine dans le dossier Applications : macOS le fait rouler depuis un emplacement temporaire en lecture seule."
+		return "Glissez Platine dans le dossier Applications : macOS le fait rouler depuis un emplacement temporaire en lecture seule."
 	}
 	f, err := os.CreateTemp(filepath.Dir(b), ".platine-test-*")
 	if err != nil {
-		return "Le dossier de Platine est en lecture seule. Glisse Platine dans le dossier Applications."
+		return "Le dossier de Platine est en lecture seule. Glissez Platine dans le dossier Applications."
 	}
 	f.Close()
 	os.Remove(f.Name())

@@ -44,7 +44,7 @@ func prepareFFmpeg() (string, error) {
 		}
 	}
 	if len(ffmpegGz) < 4 {
-		return "", errors.New("FFmpeg introuvable — réinstalle l'application")
+		return "", errors.New("FFmpeg introuvable — réinstallez l'application")
 	}
 	target := filepath.Join(appDataDir(""), "ffmpeg-"+embeddedFFmpegVersion+filepath.Ext(ffmpegExeName))
 	want := int64(binary.LittleEndian.Uint32(ffmpegGz[len(ffmpegGz)-4:]))

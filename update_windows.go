@@ -42,7 +42,7 @@ func updateBlocker() string {
 	}
 	f, err := os.CreateTemp(dir, ".platine-test-*")
 	if err != nil {
-		return "Platine est dans un dossier protégé (comme Program Files). Place Platine.exe dans un dossier à toi pour les mises à jour automatiques."
+		return "Platine est dans un dossier protégé (comme Program Files). Placez Platine.exe dans un dossier à vous pour les mises à jour automatiques."
 	}
 	f.Close()
 	os.Remove(f.Name())

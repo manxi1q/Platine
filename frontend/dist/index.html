@@ -40,7 +40,7 @@
       <button class="nav ghost" id="nav-open"><i data-icon="file"></i><span>Ouvrir des fichiers</span></button>
       <button class="nav ghost" id="nav-open-folder"><i data-icon="folder"></i><span>Ouvrir un dossier</span></button>
       <div class="nav-sep"></div>
-      <button class="nav" data-view="gravure"><i data-icon="lathe"></i><span>Gravure</span><b class="cnt" id="cnt-grav"></b></button>
+      <button class="nav" data-view="gravure"><i data-icon="lathe"></i><span>Convertisseur</span><b class="cnt" id="cnt-grav"></b></button>
       <div class="nav-fill"></div>
       <div class="scan" id="scan" hidden><span class="spin"></span><span id="scan-text">Analyse…</span></div>
       <button class="nav" data-view="settings"><i data-icon="gear"></i><span>Paramètres</span></button>
@@ -71,7 +71,7 @@
 
           <div class="info">
                         <h1 id="now-title">Rien en lecture</h1>
-            <button class="now-artist link-like" id="now-artist">Ouvre un fichier ou choisis un album</button>
+            <button class="now-artist link-like" id="now-artist">Ouvrez un fichier ou choisissez un album</button>
             <button class="now-album link-like" id="now-album"></button>
 
             <div class="qline" id="qline"></div>
@@ -106,8 +106,8 @@
           <div class="grid" id="album-grid"></div>
           <div class="empty" id="lib-empty" hidden>
             <div class="empty-disc"></div>
-            <h3>Ta discothèque est vide</h3>
-            <p>Ajoute le dossier où sont tes FLAC et tes rips de CD. Platine lit les tags, les pochettes intégrées ou les <code>cover.jpg</code>, et la résolution de chaque piste.</p>
+            <h3>Votre discothèque est vide</h3>
+            <p>Ajoutez le dossier où sont vos FLAC et vos rips de CD. Platine lit les tags, les pochettes intégrées ou les <code>cover.jpg</code>, et la résolution de chaque piste.</p>
             <div class="row-btns">
               <button class="btn btn-primary" id="btn-empty-add"><i data-icon="folder"></i>Ajouter un dossier de musique</button>
               <button class="btn" id="btn-empty-open"><i data-icon="file"></i>Juste écouter des fichiers</button>
@@ -156,7 +156,7 @@
       <!-- ===================== GRAVURE ===================== -->
       <section class="view" id="view-gravure">
         <div class="head">
-          <div><h2>Gravure</h2><p class="sub" id="g-sub">Des copies de ta musique, dans le format de ton choix.</p></div>
+          <div><h2>Convertisseur</h2><p class="sub" id="g-sub">Des copies de votre musique, dans le format de votre choix.</p></div>
           <div class="head-tools">
             <div class="seg" id="g-tabs"><button data-t="copies" class="on">Copies</button><button data-t="tags">Étiquettes<i class="gdot" id="g-edited" hidden></i></button></div>
             <button class="btn" id="g-add-files"><i data-icon="plus"></i>Fichiers</button>
@@ -164,14 +164,14 @@
             <button class="btn gicon" id="g-more" title="Plus d'actions"><i data-icon="more"></i></button>
           </div>
         </div>
-        <p class="glock" title="Platine ne modifie, ne déplace et ne supprime jamais un fichier d'origine. Chaque copie est écrite dans un autre dossier, sans jamais remplacer un fichier existant."><i data-icon="lock"></i><span><b>Originaux verrouillés</b> · Platine les lit, mais ne les modifie, ne les déplace et ne les supprime jamais. Les copies sont gravées ailleurs.</span></p>
+        <p class="glock" title="Platine ne modifie, ne déplace et ne supprime jamais un fichier d'origine. Chaque copie est écrite dans un autre dossier, sans jamais remplacer un fichier existant."><i data-icon="lock"></i><span><b>Originaux verrouillés</b> · Platine les lit, mais ne les modifie, ne les déplace et ne les supprime jamais. Les copies sont créées ailleurs.</span></p>
 
         <div class="gpane on" id="g-copies">
           <div class="card glist" id="g-listcard">
             <div class="gempty" id="g-empty">
               <i data-icon="lathe"></i>
-              <h3>Rien à graver pour l'instant</h3>
-              <p>Glisse des fichiers ici, ou fais un clic droit sur un album ou une piste de ta bibliothèque, puis « Envoyer à la Gravure ».<br>Rien n'est converti tant que tu ne confirmes pas.</p>
+              <h3>Rien à convertir pour l'instant</h3>
+              <p>Glissez des fichiers ici, ou faites un clic droit sur un album ou une piste de votre bibliothèque, puis « Envoyer au Convertisseur ».<br>Rien n'est converti tant que vous ne confirmez pas.</p>
               <div class="row-btns"><button class="btn" id="g-empty-files"><i data-icon="plus"></i>Choisir des fichiers</button><button class="btn" id="g-empty-folder"><i data-icon="folder"></i>Choisir un dossier</button></div>
             </div>
             <div class="grows" id="g-rows"></div>
@@ -190,19 +190,19 @@
               </div>
               <div class="gfield" id="g-row-norm"><label for="g-norm">Volume</label><div class="select"><select id="g-norm"></select></div></div>
               <p class="ghint" id="g-note" hidden></p>
-              <label class="gswitch"><span>Garder les étiquettes<small>Titre, artiste, pochette, plus tes changements</small></span><input type="checkbox" class="switch" id="g-keepmeta"></label>
+              <label class="gswitch"><span>Garder les étiquettes<small>Titre, artiste, pochette, plus vos changements</small></span><input type="checkbox" class="switch" id="g-keepmeta"></label>
 
               <h5>Destination</h5>
               <button class="gpath" id="g-outdir"><i data-icon="folder"></i><span><b id="g-outdir-name">Choisir un dossier…</b><small id="g-outdir-path"></small></span></button>
               <p class="gerr" id="g-outdir-err" hidden></p>
               <label class="gswitch"><span>Ranger par album<small>Un dossier « Artiste - Album » par album</small></span><input type="checkbox" class="switch" id="g-byalbum"></label>
               <div class="gfield"><label>Si une copie du même nom existe déjà</label>
-                <div class="seg" id="g-exists"><button data-v="rename">Garder les deux</button><button data-v="skip">Ne pas graver</button></div></div>
+                <div class="seg" id="g-exists"><button data-v="rename">Garder les deux</button><button data-v="skip">Ne pas convertir</button></div></div>
             </div>
             <div class="grun">
               <div class="grun-text"><b id="g-run-title">Prêt</b><span id="g-run-detail"></span></div>
               <div class="gprog"><i id="g-run-bar"></i></div>
-              <button class="btn btn-primary gbig" id="g-go" disabled><i data-icon="lathe"></i><span>Graver</span></button>
+              <button class="btn btn-primary gbig" id="g-go" disabled><i data-icon="lathe"></i><span>Convertir</span></button>
             </div>
           </aside>
         </div>
@@ -214,9 +214,9 @@
             <div class="gmrows" id="g-mrows"></div>
           </div>
           <div class="card geditor">
-            <div class="gempty" id="g-mempty"><i data-icon="tag"></i><h3>Sélectionne un fichier</h3><p>Choisis un ou plusieurs fichiers à gauche pour préparer les étiquettes de leurs copies.<br>En sélection multiple, seuls les champs que tu touches changent.</p></div>
+            <div class="gempty" id="g-mempty"><i data-icon="tag"></i><h3>Sélectionnez un fichier</h3><p>Choisissez un ou plusieurs fichiers à gauche pour préparer les étiquettes de leurs copies.<br>En sélection multiple, seuls les champs que vous touchez changent.</p></div>
             <div class="gmbody" id="g-mbody" hidden>
-              <p class="gnote"><i data-icon="lock"></i>Ces changements vont seulement dans les copies gravées. Le fichier d'origine reste tel quel.</p>
+              <p class="gnote"><i data-icon="lock"></i>Ces changements vont seulement dans les copies converties. Le fichier d'origine reste tel quel.</p>
               <div class="gmtop">
                 <div class="gcover" id="g-cover"><img id="g-cover-img" alt=""><span class="gcover-empty" id="g-cover-empty">Aucune pochette</span><span class="gcover-badge" id="g-cover-badge" hidden></span></div>
                 <div class="gmhead">
@@ -253,9 +253,9 @@
           <div class="settings">
             <div class="card set">
               <h4>Apparence</h4>
-              <div class="srow"><div><b>Langue</b><small>Langue de l'interface. « Automatique » suit celle de ton système, sinon l'anglais.</small></div>
+              <div class="srow"><div><b>Langue</b><small>Langue de l'interface. « Automatique » suit celle de votre système, sinon l'anglais.</small></div>
                 <div class="select"><select id="set-lang"><option value="auto">Automatique (langue du système)</option><option value="fr" data-notr>Français</option><option value="en" data-notr>English</option><option value="es" data-notr>Español</option><option value="zh" data-notr>中文（简体）</option></select></div></div>
-              <div class="srow col"><div><b>Thème</b><small>« Système » suit le mode clair ou sombre de ton ordinateur.</small></div>
+              <div class="srow col"><div><b>Thème</b><small>« Système » suit le mode clair ou sombre de votre ordinateur.</small></div>
                 <div class="seg" id="set-theme"><button data-v="system"><i data-icon="monitor"></i>Système</button><button data-v="light"><i data-icon="sun"></i>Clair</button><button data-v="dark"><i data-icon="moon"></i>Sombre</button></div></div>
               <div class="srow col"><div><b>Couleur d'accent</b><small>« Pochette » prend la couleur dominante de l'album en cours.</small></div>
                 <div class="swatches" id="swatches"></div></div>
@@ -265,7 +265,7 @@
 
             <div class="card set">
               <h4>Platine</h4>
-              <div class="srow col"><div><b>Présentation</b><small>Tu peux aussi cliquer sur le disque pour alterner.</small></div>
+              <div class="srow col"><div><b>Présentation</b><small>Vous pouvez aussi cliquer sur le disque pour alterner.</small></div>
                 <div class="seg" id="set-layout"><button data-v="sleeve">Pochette + CD</button><button data-v="disc">CD seul</button></div></div>
               <div class="srow col"><div><b>Rotation du disque</b></div>
                 <div class="seg" id="set-spin"><button data-v="vinyl">Vinyle · très douce</button><button data-v="slow">Douce · 33 tours</button><button data-v="normal">Vive · 78 tours</button><button data-v="off">Arrêtée</button></div></div>
@@ -293,10 +293,10 @@
             </div>
 
             <div class="card set">
-              <h4>Gravure</h4>
+              <h4>Convertisseur</h4>
               <div class="srow"><div><b>Copies simultanées</b><small>Plus rapide sur un processeur à plusieurs cœurs. La lecture reste prioritaire.</small></div>
                 <div class="gstep"><button id="g-jobs-dec" aria-label="Moins">−</button><output id="g-jobs">2</output><button id="g-jobs-inc" aria-label="Plus">+</button></div></div>
-              <label class="srow"><div><b>Son à la fin</b><small>Un petit signal quand toutes les copies sont gravées.</small></div><input type="checkbox" class="switch" id="g-set-sound"></label>
+              <label class="srow"><div><b>Son à la fin</b><small>Un petit signal quand toutes les copies sont converties.</small></div><input type="checkbox" class="switch" id="g-set-sound"></label>
               <label class="srow"><div><b>Ouvrir le dossier à la fin</b><small>Affiche les copies dans <span data-fm></span>.</small></div><input type="checkbox" class="switch" id="g-set-open"></label>
             </div>
 
@@ -304,12 +304,12 @@
               <h4>Mises à jour</h4>
               <div class="srow"><div><b id="upd-status">Version à jour</b><small id="upd-detail">Platine regarde s'il existe une nouvelle version sur GitHub.</small></div>
                 <button class="btn btn-sm" id="upd-check"><i data-icon="refresh"></i>Rechercher</button></div>
-              <label class="srow"><div><b>Vérifier automatiquement</b><small>Au démarrage, puis toutes les six heures. Rien ne s'installe sans ton accord.</small></div><input type="checkbox" class="switch" id="set-autoupdate"></label>
+              <label class="srow"><div><b>Vérifier automatiquement</b><small>Au démarrage, puis toutes les six heures. Rien ne s'installe sans votre accord.</small></div><input type="checkbox" class="switch" id="set-autoupdate"></label>
             </div>
 
             <div class="card set about">
               <span class="logo logo-lg"></span>
-              <div><b>Platine <span id="app-ver"></span></b><small id="about-engine">Lecture : moteur audio du système · Gravure et formats spéciaux (ALAC, APE, WMA, DSD…) : FFmpeg, licence GPL.</small></div>
+              <div><b>Platine <span id="app-ver"></span></b><small id="about-engine">Lecture : moteur audio du système · Convertisseur et formats spéciaux (ALAC, APE, WMA, DSD…) : FFmpeg, licence GPL.</small></div>
             </div>
           </div>
         </div>
@@ -380,7 +380,7 @@
     </div>
   </div>
 
-  <div class="drop" id="drop"><div><i data-icon="disc"></i><b>Dépose pour écouter</b><span>Fichiers ou dossiers</span></div></div>
+  <div class="drop" id="drop"><div><i data-icon="disc"></i><b>Déposez pour écouter</b><span>Fichiers ou dossiers</span></div></div>
   <div class="menu" id="ctxmenu" hidden></div>
   <div class="toasts" id="toasts"></div>
   <div class="updcard glass" id="updcard" hidden role="dialog" aria-label="Mise à jour disponible">

@@ -75,7 +75,7 @@ jobs:
           GOARCH: arm64
           MACOSX_DEPLOYMENT_TARGET: "11.0"
           CGO_CFLAGS: -mmacosx-version-min=11.0
-          CGO_LDFLAGS: -mmacosx-version-min=11.0
+          CGO_LDFLAGS: -mmacosx-version-min=11.0 -framework UniformTypeIdentifiers
         run: go build -tags desktop,production -trimpath -ldflags="-s -w" -o build/Platine .
       - name: Assembler Platine.app
         run: |

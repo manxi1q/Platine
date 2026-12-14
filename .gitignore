@@ -7,3 +7,4 @@
 assets/ffmpeg*.gz
 # installateur abandonné
 /installer/
+__pycache__/

@@ -28,8 +28,6 @@ Ensuite, Platine se met à jour tout seul (Paramètres → Mises à jour).
 Les versions sont compilées par GitHub Actions (`.github/workflows/release.yml`).
 Pour publier : `scripts/version.sh X.Y.Z`, ajouter `notes/X.Y.Z.md` (notes affichées dans l'app), pousser,
 puis lancer le workflow « Compiler et publier » avec « publier » coché (ou pousser une étiquette `vX.Y.Z`).
-La version Mac se compile sur un Mac personnel enregistré comme exécuteur GitHub (auto-hébergé) ;
-au lancement manuel, choisir « GitHub » pour « Où compiler la version Mac » si ce Mac est éteint.
 
 Pile : Go 1.24, [Wails v2](https://wails.io), interface HTML/CSS/JS sans framework (`frontend/dist`).
 

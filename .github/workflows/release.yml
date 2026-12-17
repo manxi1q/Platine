@@ -13,11 +13,6 @@ on:
         description: "Publier une release (sinon : compilation d'essai)"
         type: boolean
         default: false
-      mac:
-        description: "Où compiler la version Mac"
-        type: choice
-        options: ["Mon Mac", "GitHub"]
-        default: "Mon Mac"
 
 permissions:
   contents: write
@@ -64,14 +59,9 @@ jobs:
           name: windows
           path: dist/Platine-Windows.exe
 
-  # La version Mac se compile sur le Mac de Manix (exécuteur auto-hébergé : self-hosted, macOS, ARM64),
-  # qui démarre tout de suite, au lieu d'attendre un Mac libre chez GitHub.
-  # Choisir « GitHub » au lancement manuel reprend un Mac de GitHub (si le Mac est éteint).
-  # Sécurité : ce workflow ne se lance que par une étiquette ou à la main (accès en écriture requis).
-  # Ne jamais ajouter de déclencheur pull_request ici, ni ailleurs vers self-hosted.
   macos:
     name: macOS (puce Apple)
-    runs-on: ${{ inputs.mac == 'GitHub' && 'macos-15' || fromJSON('["self-hosted", "macOS", "ARM64"]') }}
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

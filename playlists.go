@@ -49,8 +49,10 @@ type Playlist struct {
 
 // PlTransition : passage d'une piste à la suivante dans une playlist.
 type PlTransition struct {
-	Style string  `json:"style"` // fade (fondu), mix (calé sur le tempo), cut (sans fondu)
-	Dur   float64 `json:"dur"`   // secondes (0 à 12)
+	Style string  `json:"style"`        // fade (fondu), mix (calé sur le tempo), cut (sans fondu)
+	Dur   float64 `json:"dur"`          // secondes de chevauchement (0 à 30)
+	At    float64 `json:"at,omitempty"` // placé à la main : moment de la piste « from » où « to » entre (0 = automatique)
+	In    float64 `json:"in,omitempty"` // placé à la main : point de départ dans « to » (secondes)
 }
 
 func mixKey(a, b string) string {
@@ -341,7 +343,7 @@ func (p *Playlists) Duplicate(id, name string) (*Playlist, error) {
 }
 
 // SetTransition règle le passage de la piste « from » à la piste « to » (style "" ou "auto" : réglage général).
-func (p *Playlists) SetTransition(id, from, to, style string, dur float64) error {
+func (p *Playlists) SetTransition(id, from, to, style string, dur, at, in float64) error {
 	switch style {
 	case "", "auto", "fade", "mix", "cut":
 	default:
@@ -350,8 +352,14 @@ func (p *Playlists) SetTransition(id, from, to, style string, dur float64) error
 	if dur < 0 || dur != dur {
 		dur = 0
 	}
-	if dur > 12 {
-		dur = 12
+	if dur > 30 {
+		dur = 30
+	}
+	if at < 0 || at != at || at > 24*3600 {
+		at = 0
+	}
+	if in < 0 || in != in || at == 0 || in > 24*3600 {
+		in = 0
 	}
 	return p.edit(id, func(x *Playlist) error {
 		k := mixKey(from, to)
@@ -361,7 +369,7 @@ func (p *Playlists) SetTransition(id, from, to, style string, dur float64) error
 			if x.Mix == nil {
 				x.Mix = map[string]*PlTransition{}
 			}
-			x.Mix[k] = &PlTransition{Style: style, Dur: dur}
+			x.Mix[k] = &PlTransition{Style: style, Dur: dur, At: at, In: in}
 		}
 		// oublie les réglages de pistes qui ne sont plus dans la playlist
 		in := map[string]bool{}
@@ -652,6 +660,6 @@ func (a *App) SetPlaylistCoverPath(id, src string) (string, error) { return a.pl
 func (a *App) ClearPlaylistCover(id string) error                  { return a.pls.ClearCover(id) }
 
 // SetPlaylistTransition règle le passage d'une piste à la suivante (style "auto" : réglage général).
-func (a *App) SetPlaylistTransition(id, from, to, style string, dur float64) error {
-	return a.pls.SetTransition(id, from, to, style, dur)
+func (a *App) SetPlaylistTransition(id, from, to, style string, dur, at, in float64) error {
+	return a.pls.SetTransition(id, from, to, style, dur, at, in)
 }

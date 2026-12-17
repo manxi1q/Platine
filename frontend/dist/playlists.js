@@ -198,7 +198,7 @@ window.Pl = (() => {
   function trxBtn(d, i) {
     if (i >= d.tracks.length - 1 || d.missing[i] || d.missing[i + 1]) return "<span></span>";
     const o = trOf(d, i);
-    const tip = o ? `${STYLE_LABEL[o.style] || "Fondu"}${o.style !== "cut" && o.dur ? ` · ${o.dur} s` : ""}` : "Transition vers la suivante";
+    const tip = o ? `${STYLE_LABEL[o.style] || "Fondu"}${o.style !== "cut" && o.dur ? ` · ${nf(o.dur, 1)} s` : ""}${o.at ? " · placée à la main" : ""}` : "Transition vers la suivante";
     return `<button class="ib trx${o ? " on" : ""}" title="${esc(tip)}">${icon("xfade")}</button>`;
   }
   const bpmText = (a) => (a && a.bpm > 0 && a.beatConf >= 0.25 ? `${Math.round(a.bpm)} BPM` : "");
@@ -208,87 +208,75 @@ window.Pl = (() => {
     if (!d || i >= d.tracks.length - 1) return;
     const A = d.tracks[i], B = d.tracks[i + 1];
     const was = trOf(d, i);
-    const st = { style: was ? was.style : "auto", dur: was && was.dur ? was.dur : 8 };
+    const st = { style: was ? was.style : "auto", dur: was && was.dur ? was.dur : 8, at: was ? +was.at || 0 : 0, in: was ? +was.in || 0 : 0 };
     const side = (t, id) => `<div class="trx-side"><span class="th${t.cover ? "" : " none"}" style="${t.cover ? `background-image:url('${coverURL(t.cover, 96)}')` : ""}"></span>
       <div style="min-width:0"><b data-notr>${esc(t.title)}</b><small data-notr>${esc(t.artist || t.albumArtist)}</small><small class="trx-bpm" id="${id}"></small></div></div>`;
     const body = `
       <div class="trx-pair">${side(A, "trx-bpm-a")}<span class="trx-arrow">${icon("next")}</span>${side(B, "trx-bpm-b")}</div>
-      <div class="trx-lbl">Style</div>
       <div class="seg" id="trx-style"><button data-v="auto">Automatique</button><button data-v="fade">Fondu</button><button data-v="mix">Mix calé sur le tempo</button><button data-v="cut">Sans fondu</button></div>
-      <div id="trx-dur-wrap"><div class="trx-lbl">Durée</div>
-        <div class="xf-row"><div class="eq-hslider xf-slider" id="trx-dur" role="slider" aria-label="Durée"><div class="hs-fill"></div><div class="hs-knob"></div></div><span class="xf-val" id="trx-dur-val"></span></div></div>
-      <p class="trx-note" id="trx-note"></p>`;
-    let aA = null, aB = null, analysing = true;
+      <div id="trx-editor"></div>
+      <p class="trx-note" id="trx-note"></p>
+      <p class="trx-hint">Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.</p>`;
+    let aA = null, aB = null, analysing = true, ed = null;
     const note = () => {
       const el = $("#trx-note");
       if (!el) return;
       const m = [];
       if (st.style === "auto") m.push("Suit vos réglages de transition (Paramètres → Transitions).");
-      else if (st.style === "cut") m.push("La suivante commence tout de suite, sans les silences du début et de la fin.");
+      else if (st.style === "cut") m.push(st.at > 0 ? "La suivante commence au point choisi, sans fondu." : "La suivante commence tout de suite, sans les silences du début et de la fin.");
       else if (st.style === "fade") m.push("Les deux chansons se croisent en douceur.");
       else if (analysing) m.push("Analyse du tempo…");
       else if (Mix.beatable(aA, aB)) {
         m.push("Les temps des deux chansons seront alignés.");
         const pc = Math.round((Mix.tempoRatio(aA, aB) - 1) * 1000) / 10;
         if (Math.abs(pc) >= 0.1) m.push(`La suivante joue d'abord ${nf(Math.abs(pc), 1)} % plus ${pc > 0 ? "vite" : "lentement"}, puis revient à sa vitesse normale.`);
-      } else m.push("Tempos trop différents pour les aligner : ce sera un fondu.");
+      } else m.push(st.at > 0 ? "Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu." : "Tempos trop différents pour les aligner : ce sera un fondu.");
       el.innerHTML = m.map((x) => `<span>${esc(I18N.t(x))}</span>`).join("");
     };
-    const renderDur = () => {
-      const x = st.dur / 12;
-      $("#trx-dur .hs-knob").style.left = x * 100 + "%";
-      $("#trx-dur .hs-fill").style.left = "0%";
-      $("#trx-dur .hs-fill").style.width = x * 100 + "%";
-      $("#trx-dur").setAttribute("aria-valuenow", st.dur);
-      $("#trx-dur-val").textContent = `${st.dur} s`;
-      $("#trx-dur-wrap").hidden = st.style === "auto" || st.style === "cut";
-    };
-    const renderStyle = () => { $$("#trx-style button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.style)); renderDur(); note(); };
-    const chosen = () => (st.style === "auto" ? null : { style: st.style, dur: st.style === "cut" ? 0 : st.dur });
+    const renderStyle = () => { $$("#trx-style button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.style)); note(); if (ed) ed.redraw(); };
+    const chosen = () => (st.style === "auto" ? null
+      : Object.assign({ style: st.style, dur: st.style === "cut" ? 0 : Math.round(st.dur * 100) / 100 }, st.at > 0 ? { at: Math.round(st.at * 1000) / 1000, in: Math.round(st.in * 1000) / 1000 } : {}));
     // écouter : la fin de A puis le début de B, avec ce réglage (sans l'enregistrer)
     const listen = () => {
       const mix = Object.assign({}, mixOf(d) || {});
       const k = Mix.key(A, B), tr = chosen();
       if (tr) mix[k] = tr; else delete mix[k];
+      const p = ed && ed.plan();
       const durA = A.dur || (aA ? aA.dur : 0);
-      let at = 0;
-      if (durA > 0) {
-        const old = S.plMix, oldSrc = S.source;
-        S.plMix = mix; S.source = "playlist";
-        const p = Mix.planFor(A, B, durA);
-        S.plMix = old; S.source = oldSrc;
-        at = Math.max(0, (p ? p.tA : (aA ? aA.end : durA)) - 7);
-      }
+      const at = Math.max(0, (p ? p.tA : durA) - 6);
       playList([A, B], 0, { source: "playlist", plId: d.id, mix, at });
       return false;
     };
+    const box = () => $("#pl-modal .gmodal");
     const res = modal(I18N.t("Transition"), body, [
       { label: I18N.t("Écouter"), run: listen },
       { label: I18N.t("Annuler") },
       { label: I18N.t("Enregistrer"), primary: true, focus: true, value: "save" },
     ], () => {
+      box().classList.add("wide");
       renderStyle();
-      $$("#trx-style button").forEach((b) => (b.onclick = () => { st.style = b.dataset.v; if (st.style !== "cut" && !st.dur) st.dur = 8; renderStyle(); }));
-      const setDur = (x) => { st.dur = Math.max(1, Math.round(x * 12)); renderDur(); };
-      dragBar($("#trx-dur"), setDur, setDur);
-      $("#trx-dur").tabIndex = 0;
-      $("#trx-dur").addEventListener("keydown", (e) => {
-        const k = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-        if (!k) return;
-        e.preventDefault(); e.stopPropagation();
-        st.dur = Math.max(1, Math.min(12, st.dur + k)); renderDur();
-      });
+      $$("#trx-style button").forEach((b) => (b.onclick = () => {
+        st.style = b.dataset.v;
+        if (st.style === "auto") { st.at = 0; st.in = 0; }
+        if (st.style !== "cut" && !(st.dur > 0)) st.dur = 8;
+        renderStyle();
+      }));
+      ed = MixEdit.mount($("#trx-editor"), { A, B, aA: null, aB: null, st, onChange: () => renderStyle() });
       Promise.all([Mix.analyse(A), Mix.analyse(B)]).then(([x, y]) => {
         aA = x; aB = y; analysing = false;
         if ($("#trx-bpm-a")) $("#trx-bpm-a").textContent = bpmText(x);
         if ($("#trx-bpm-b")) $("#trx-bpm-b").textContent = bpmText(y);
+        if (ed) { ed.setAnalyses(x, y); ed.refit(); }
         note();
       });
     });
-    if ((await res) !== "save") return;
+    const out = await res;
+    if (ed) ed.destroy();
+    if (box()) box().classList.remove("wide");
+    if (out !== "save") return;
     const tr = chosen();
     try {
-      await A_().SetPlaylistTransition(d.id, d.paths[i], d.paths[i + 1], tr ? tr.style : "auto", tr ? tr.dur : 0);
+      await A_().SetPlaylistTransition(d.id, d.paths[i], d.paths[i + 1], tr ? tr.style : "auto", tr ? tr.dur : 0, tr && tr.at ? tr.at : 0, tr && tr.at ? tr.in : 0);
     } catch (e) { return toast(errMsg(e), "err"); }
     const k = trKey(d.paths[i], d.paths[i + 1]);
     d.mix = Object.assign({}, d.mix || {});

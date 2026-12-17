@@ -63,7 +63,7 @@ window.I18N = (() => {
   function plain(t) {
     const dot = (v) => (lang === "en" || lang === "zh" ? v.replace(/(\d),(\d)/g, "$1.$2") : v);
     const u = t.match(/^([\d\s ]+(?:,\d+)?)\s?(Mo|Ko|Go|o|min|h|s|kHz|kb\/s|dB|LUFS|bits)$/);
-    if (u) return dot(u[1]) + " " + ({ Mo: "MB", Ko: "KB", Go: "GB", o: "B" }[u[2]] || u[2]);
+    if (u) return dot(u[1].trim()) + " " + ({ Mo: "MB", Ko: "KB", Go: "GB", o: "B" }[u[2]] || u[2]);
     if (!LETTERS.test(t)) return dot(t);
     if (!/[a-zà-ÿ]{3,}/.test(t.replace(/kHz|kb\/s|bits?/g, ""))) return dot(t); // sigles, formats : tels quels
     return null;

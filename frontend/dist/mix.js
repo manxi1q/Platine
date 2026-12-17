@@ -7,7 +7,7 @@
 window.Mix = (() => {
   const M = { an: new Map(), asked: new Set(), failed: new Set(), plan: null, act: null, glide: null, timer: 0, fireT: 0 };
   const XF_MAX = 12;
-  const MIX_DEFAULT = 8, FADE_DEFAULT = 6;
+  const MIX_DEFAULT = 8, FADE_DEFAULT = 6, XF_MANUAL = 30;
 
   /* ------------------------------------------------------------ Analyse */
   const analysis = (t) => (t && t.id ? M.an.get(t.id) || null : null);
@@ -75,12 +75,14 @@ window.Mix = (() => {
     return (db === da && b.track === a.track + 1) || (db === da + 1 && b.track === 1);
   }
   // style et durée : réglage de la playlist, sinon réglages généraux
-  function transitionFor(a, b) {
-    const o = plOverride(a, b);
-    if (o) return { style: o.style, dur: +o.dur || 0, custom: true };
+  // opt.general : ignorer le réglage de la playlist ; opt.playlist : comme dans une playlist
+  function transitionFor(a, b, opt = {}) {
+    const o = opt.general ? null : plOverride(a, b);
+    if (o) return { style: o.style, dur: +o.dur || 0, at: +o.at || 0, in: +o.in || 0, custom: true };
     if (S.cfg.albumKeep !== false && sameAlbumNext(a, b)) return null;
     const x = xfade();
-    if (x > 0) return { style: beatMode() ? "mix" : "fade", dur: x };
+    const bm = opt.playlist ? S.cfg.beatMix === "all" || (S.cfg.beatMix || "playlists") === "playlists" : beatMode();
+    if (x > 0) return { style: bm ? "mix" : "fade", dur: x };
     if (S.cfg.smartMix) return { style: "cut", dur: 0 };
     return null;
   }
@@ -108,6 +110,7 @@ window.Mix = (() => {
     const minA = Math.max(1, (aA ? aA.start : 0) + 2);
     const durB = b.dur || (aB ? aB.dur : 0) || 60;
     const p = { a, b, style: tr.style, custom: !!tr.custom, endA, startB, rate: 1, fadeInAt: 0, fadeOutAt: 0 };
+    if (tr.at > 0) return manualPlan(p, tr, aA, aB, durA, durB);
     if (tr.style === "cut") {
       if (!smart || (!aA && !aB)) return opt.tr ? Object.assign(p, { tA: durA, endA: durA, inDur: 0, outDur: 0 }) : null;
       return Object.assign(p, { tA: endA, inDur: 0, outDur: 0 });
@@ -139,6 +142,18 @@ window.Mix = (() => {
     // la piste finit déjà par un fondu : la suivante commence pendant ce fondu (12 s au plus)
     if (smart && aA && aA.fadeOut < tA - 0.5) tA = Math.max(aA.fadeOut, endA - XF_MAX, minA);
     return Object.assign(p, { style: "fade", tA, inDur: X, outDur: endA - tA, wanted: tr.style });
+  }
+
+  // transition placée à la main dans l'éditeur de mix : on suit exactement le réglage
+  function manualPlan(p, tr, aA, aB, durA, durB) {
+    const tA = Math.max(0.5, Math.min(tr.at, durA - 0.05));
+    const startB = Math.max(0, Math.min(+tr.in || 0, durB - 1));
+    Object.assign(p, { tA, startB, manual: true });
+    if (tr.style === "cut") return Object.assign(p, { endA: tA, inDur: 0, outDur: 0 });
+    const r = tr.style === "mix" ? tempoRatio(aA, aB) || 1 : 1;
+    const X = Math.max(0.3, Math.min(XF_MANUAL, +tr.dur || FADE_DEFAULT, durA - tA, (durB - startB) / r / 2));
+    if (tr.style === "mix") return Object.assign(p, { rate: r, ov: X, endA: tA + X, inDur: X / 2, outDur: X / 2, fadeOutAt: X / 2, beatA: aA && aA.bpm > 0 ? 60 / aA.bpm : 0.5 });
+    return Object.assign(p, { style: "fade", endA: tA + X, inDur: X, outDur: X });
   }
 
   function compute() {

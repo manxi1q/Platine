@@ -559,7 +559,16 @@ const dict = {
 "Les deux chansons se croisent en douceur.": "The two songs blend smoothly.",
 "Analyse du tempo…": "Analyzing tempo…",
 "Les temps des deux chansons seront alignés.": "The beats of both songs will be lined up.",
-"Tempos trop différents pour les aligner : ce sera un fondu.": "Tempos too different to line up: it will be a crossfade."
+"Tempos trop différents pour les aligner : ce sera un fondu.": "Tempos too different to line up: it will be a crossfade.",
+"Formes d'onde de la transition": "Transition waveforms",
+"Chargement des formes d'onde…": "Loading waveforms…",
+"Formes d'onde indisponibles pour ces fichiers.": "Waveforms unavailable for these files.",
+"Placement automatique": "Automatic placement",
+"Pas de transition : les chansons s'enchaînent": "No transition: the songs play back to back",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "Drag the bottom song to choose where it comes in. Pull the handles to change its starting point and how long the songs overlap.",
+"La suivante commence au point choisi, sans fondu.": "The next track starts at the chosen point, with no crossfade.",
+"Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "Tempos too different to line up: the bass will still be swapped halfway through.",
+"placée à la main": "placed by hand"
 },
 "es": {
 "Platine": "Platine",
@@ -1118,7 +1127,16 @@ const dict = {
 "Les deux chansons se croisent en douceur.": "Las dos canciones se cruzan con suavidad.",
 "Analyse du tempo…": "Analizando el tempo…",
 "Les temps des deux chansons seront alignés.": "Los tiempos de las dos canciones quedarán alineados.",
-"Tempos trop différents pour les aligner : ce sera un fondu.": "Tempos demasiado distintos para alinearlos: será un fundido."
+"Tempos trop différents pour les aligner : ce sera un fondu.": "Tempos demasiado distintos para alinearlos: será un fundido.",
+"Formes d'onde de la transition": "Formas de onda de la transición",
+"Chargement des formes d'onde…": "Cargando las formas de onda…",
+"Formes d'onde indisponibles pour ces fichiers.": "Formas de onda no disponibles para estos archivos.",
+"Placement automatique": "Colocación automática",
+"Pas de transition : les chansons s'enchaînent": "Sin transición: las canciones se suceden",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "Arrastra la canción de abajo para elegir dónde entra. Tira de los controladores para cambiar su punto de entrada y la duración de la superposición.",
+"La suivante commence au point choisi, sans fondu.": "La siguiente empieza en el punto elegido, sin fundido.",
+"Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "Tempos demasiado distintos para alinearlos: aun así se intercambiarán los graves a mitad.",
+"placée à la main": "colocada a mano"
 },
 "zh": {
 "Platine": "Platine",
@@ -1677,7 +1695,16 @@ const dict = {
 "Les deux chansons se croisent en douceur.": "两首歌平滑地交融。",
 "Analyse du tempo…": "正在分析节奏…",
 "Les temps des deux chansons seront alignés.": "两首歌的节拍将会对齐。",
-"Tempos trop différents pour les aligner : ce sera un fondu.": "节奏相差太大，无法对齐：将使用淡入淡出。"
+"Tempos trop différents pour les aligner : ce sera un fondu.": "节奏相差太大，无法对齐：将使用淡入淡出。",
+"Formes d'onde de la transition": "过渡波形",
+"Chargement des formes d'onde…": "正在加载波形…",
+"Formes d'onde indisponibles pour ces fichiers.": "这些文件无法显示波形。",
+"Placement automatique": "自动定位",
+"Pas de transition : les chansons s'enchaînent": "无过渡：歌曲依次播放",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "拖动下方的歌曲来选择它的进入位置。拖动手柄可更改起点和重叠时长。",
+"La suivante commence au point choisi, sans fondu.": "下一首从所选位置开始，不做淡入淡出。",
+"Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "节奏相差太大，无法对齐：仍会在中途交换低音。",
+"placée à la main": "手动定位"
 }
 };
 /* Modèles : phrases avec des nombres ou des noms. [expression sur le texte français, en, es, zh]
@@ -1691,6 +1718,9 @@ const P = [
   [/^Paroles : (.+)$/, (m) => `Lyrics: ${m[1]}`, (m) => `Letra: ${m[1]}`, (m) => `歌词来源：${m[1]}`],
   [/^(\d+) canaux$/, (m) => `${m[1]} channels`, (m) => `${m[1]} canales`, (m) => `${m[1]} 声道`],
   [/^Volume égal (\S+) dB$/, (m, p) => `Equal volume ${p(m[1])} dB`, (m) => `Volumen igualado ${m[1]} dB`, (m, p) => `音量均衡 ${p(m[1])} dB`],
+  [/^Entrée à (\S+)$/, (m, p) => `Comes in at ${p(m[1])}`, (m) => `Entra en ${m[1]}`, (m, p) => `于 ${p(m[1])} 进入`],
+  [/^Chevauchement (\S+) s$/, (m, p) => `Overlap ${p(m[1])} s`, (m) => `Superposición ${m[1]} s`, (m, p) => `重叠 ${p(m[1])} 秒`],
+  [/^La suivante part de (\S+)$/, (m, p) => `Next track starts from ${p(m[1])}`, (m) => `La siguiente empieza en ${m[1]}`, (m, p) => `下一首从 ${p(m[1])} 开始`],
   [/^La suivante joue d'abord (\S+) % plus (vite|lentement), puis revient à sa vitesse normale\.$/, (m, p) => `The next track first plays ${p(m[1])}% ${m[2] === "vite" ? "faster" : "slower"}, then returns to its normal speed.`, (m) => `La siguiente suena primero un ${m[1]} % más ${m[2] === "vite" ? "rápido" : "lento"} y luego vuelve a su velocidad normal.`, (m, p) => `下一首先${m[2] === "vite" ? "加快" : "放慢"} ${p(m[1])}%，随后恢复正常速度。`],
   [/^ReplayGain (\S+) dB$/, (m, p) => `ReplayGain ${p(m[1])} dB`, (m, p) => `ReplayGain ${m[1]} dB`, (m, p) => `ReplayGain ${p(m[1])} dB`],
   [/^piste (\S+) dB$/, (m, p) => `track ${p(m[1])} dB`, (m) => `pista ${m[1]} dB`, (m, p) => `曲目 ${p(m[1])} dB`],

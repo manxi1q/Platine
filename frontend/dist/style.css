@@ -1162,3 +1162,18 @@ html[lang="zh-CN"][data-os="darwin"] { --font: -apple-system, "PingFang SC", sys
 #trx-dur-wrap .xf-row { max-width: none; }
 .trx-note span { display: block; }
 .trx-note { margin: 16px 0 2px; color: var(--text-2); font-size: 13px; line-height: 1.45; min-height: 2.9em; }
+
+/* Éditeur de mix (formes d'onde) */
+.gmodal.wide { width: min(880px, 95vw); }
+.trx-hint { margin: 4px 0 0; color: var(--text-3); font-size: 12px; line-height: 1.4; }
+#trx-editor { margin-top: 14px; }
+.mxe { position: relative; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border, rgba(127,127,127,.18)); }
+.mxe-cv { display: block; width: 100%; height: 200px; cursor: grab; outline: none; touch-action: none; }
+.mxe-cv:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.mxe-cv.grabbing { cursor: grabbing; }
+.mxe-cv.resize { cursor: ew-resize; }
+.mxe-load { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); font-size: 13px; pointer-events: none; }
+.mxe-load[hidden] { display: none; }
+.mxe-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; min-height: 30px; }
+.mxe-read { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mxe-reset[hidden] { display: none; }

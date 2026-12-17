@@ -12,6 +12,8 @@ Lecteur audio pour Windows et macOS, pensé pour les collections FLAC et les rip
 - **Transitions** : fondu enchaîné de 0 à 12 s, transitions intelligentes (silences sautés), volume égal,
   et mix calé sur le tempo comme un DJ, réglable pour chaque transition d'une playlist. Chaque piste est analysée
   une seule fois et le résultat est gardé dans les données de Platine ; les fichiers de musique ne sont jamais touchés.
+- **Éditeur de mix** : dans une playlist, chaque transition s'ouvre avec les formes d'onde des deux chansons ;
+  glissez la suivante et tirez les poignées pour choisir où elle entre et combien de temps les deux se chevauchent.
 - Mises à jour intégrées
 
 ## Installer

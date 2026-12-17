@@ -323,4 +323,13 @@ T = [
 ("Analyse du tempo…", "Analyzing tempo…", "Analizando el tempo…", "正在分析节奏…"),
 ("Les temps des deux chansons seront alignés.", "The beats of both songs will be lined up.", "Los tiempos de las dos canciones quedarán alineados.", "两首歌的节拍将会对齐。"),
 ("Tempos trop différents pour les aligner : ce sera un fondu.", "Tempos too different to line up: it will be a crossfade.", "Tempos demasiado distintos para alinearlos: será un fundido.", "节奏相差太大，无法对齐：将使用淡入淡出。"),
+("Formes d'onde de la transition", "Transition waveforms", "Formas de onda de la transición", "过渡波形"),
+("Chargement des formes d'onde…", "Loading waveforms…", "Cargando las formas de onda…", "正在加载波形…"),
+("Formes d'onde indisponibles pour ces fichiers.", "Waveforms unavailable for these files.", "Formas de onda no disponibles para estos archivos.", "这些文件无法显示波形。"),
+("Placement automatique", "Automatic placement", "Colocación automática", "自动定位"),
+("Pas de transition : les chansons s'enchaînent", "No transition: the songs play back to back", "Sin transición: las canciones se suceden", "无过渡：歌曲依次播放"),
+("Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.", "Drag the bottom song to choose where it comes in. Pull the handles to change its starting point and how long the songs overlap.", "Arrastra la canción de abajo para elegir dónde entra. Tira de los controladores para cambiar su punto de entrada y la duración de la superposición.", "拖动下方的歌曲来选择它的进入位置。拖动手柄可更改起点和重叠时长。"),
+("La suivante commence au point choisi, sans fondu.", "The next track starts at the chosen point, with no crossfade.", "La siguiente empieza en el punto elegido, sin fundido.", "下一首从所选位置开始，不做淡入淡出。"),
+("Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.", "Tempos too different to line up: the bass will still be swapped halfway through.", "Tempos demasiado distintos para alinearlos: aun así se intercambiarán los graves a mitad.", "节奏相差太大，无法对齐：仍会在中途交换低音。"),
+("placée à la main", "placed by hand", "colocada a mano", "手动定位"),
 ]

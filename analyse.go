@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/sha1"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -31,6 +32,7 @@ const (
 	anRate    = 11025 // Hz, mono : assez pour les silences, le niveau et les temps
 	anFrame   = 110   // ≈ 10 ms
 	anTarget  = -14.0 // LUFS visés par le volume égal (comme Spotify « Normal »)
+	waveRate  = 40    // points de forme d'onde par seconde (éditeur de mix)
 )
 
 // Analysis : ce que Platine retient d'une piste. Les temps sont en secondes.
@@ -159,23 +161,60 @@ func (a *Analyzer) worker() {
 			}
 			continue
 		}
-		r, err := analyseFile(t.Path)
+		r, _, err := a.run(t)
 		if err != nil {
 			a.emit("analysis:ready", map[string]any{"id": id, "error": err.Error()})
 			continue
 		}
-		k := a.key(t)
-		if b, err := json.Marshal(r); err == nil {
-			p := filepath.Join(a.dir, k+".json")
-			if os.WriteFile(p+".tmp", b, 0o644) == nil {
-				os.Rename(p+".tmp", p)
-			}
-		}
-		a.mu.Lock()
-		a.mem[k] = r
-		a.mu.Unlock()
 		a.emit("analysis:ready", map[string]any{"id": id, "a": r})
 	}
+}
+
+// run : analyse une piste (lecture seule) et range le résultat et la forme d'onde dans les données de Platine.
+func (a *Analyzer) run(t *Track) (*Analysis, []byte, error) {
+	r, wave, err := analyseFile(t.Path)
+	if err != nil {
+		return nil, nil, err
+	}
+	k := a.key(t)
+	os.MkdirAll(a.dir, 0o755)
+	if b, err := json.Marshal(r); err == nil {
+		writeAtomic(filepath.Join(a.dir, k+".json"), b)
+	}
+	writeAtomic(filepath.Join(a.dir, k+".wave"), wave)
+	a.mu.Lock()
+	a.mem[k] = r
+	a.mu.Unlock()
+	return r, wave, nil
+}
+
+func writeAtomic(p string, b []byte) {
+	if os.WriteFile(p+".tmp", b, 0o644) == nil {
+		os.Rename(p+".tmp", p)
+	}
+}
+
+// Waveform : forme d'onde d'une piste (waveRate points par seconde, 0 à 255), calculée au besoin.
+func (a *Analyzer) Waveform(id string) ([]byte, error) {
+	t := a.lib.Get(id)
+	if t == nil {
+		return nil, fmt.Errorf("piste introuvable")
+	}
+	p := filepath.Join(a.dir, a.key(t)+".wave")
+	if b, err := os.ReadFile(p); err == nil && len(b) > 0 {
+		return b, nil
+	}
+	select {
+	case <-a.ready:
+	case <-time.After(2 * time.Minute):
+		return nil, fmt.Errorf("FFmpeg n'est pas prêt")
+	}
+	r, wave, err := a.run(t)
+	if err != nil {
+		return nil, err
+	}
+	a.emit("analysis:ready", map[string]any{"id": id, "a": r})
+	return wave, nil
 }
 
 var (
@@ -184,7 +223,7 @@ var (
 )
 
 // analyseFile lit le fichier (sans l'écrire) et calcule silences, sonie et tempo.
-func analyseFile(path string) (*Analysis, error) {
+func analyseFile(path string) (*Analysis, []byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	cmd := ffCmd(ctx, "-hide_banner", "-nostdin", "-loglevel", "info", "-i", path, "-map", "0:a:0", "-vn", "-sn", "-dn",
@@ -194,10 +233,10 @@ func analyseFile(path string) (*Analysis, error) {
 	cmd.Stderr = &stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	const maxSamples = anRate * 60 * 40 // 40 minutes au plus
 	samples := make([]float32, 0, anRate*300)
@@ -224,9 +263,9 @@ func analyseFile(path string) (*Analysis, error) {
 	werr := cmd.Wait()
 	if len(samples) < anRate/2 {
 		if werr != nil {
-			return nil, fmt.Errorf("analyse impossible")
+			return nil, nil, fmt.Errorf("analyse impossible")
 		}
-		return nil, fmt.Errorf("piste trop courte")
+		return nil, nil, fmt.Errorf("piste trop courte")
 	}
 	r := &Analysis{V: anVersion, LUFS: math.NaN(), Peak: 1}
 	s := stderr.String()
@@ -247,7 +286,31 @@ func analyseFile(path string) (*Analysis, error) {
 	if math.IsNaN(r.LUFS) || math.IsInf(r.LUFS, 0) {
 		r.LUFS = -70
 	}
-	return r, nil
+	return r, waveform(samples), nil
+}
+
+// waveform : crête de chaque tranche de 1/waveRate s, sur une échelle douce (racine) de 0 à 255.
+func waveform(x []float32) []byte {
+	step := float64(anRate) / waveRate
+	n := int(float64(len(x)) / step)
+	out := make([]byte, n)
+	for i := 0; i < n; i++ {
+		a, b := int(float64(i)*step), int(float64(i+1)*step)
+		if b > len(x) {
+			b = len(x)
+		}
+		var m float32
+		for _, v := range x[a:b] {
+			if v < 0 {
+				v = -v
+			}
+			if v > m {
+				m = v
+			}
+		}
+		out[i] = byte(math.Min(255, math.Sqrt(float64(m))*255))
+	}
+	return out
 }
 
 // analyseSamples : silences, fondus naturels et tempo à partir du son mono à 11 025 Hz.
@@ -573,3 +636,12 @@ func beats(x []float32, r *Analysis) {
 // AnalyzeTracks : analyses déjà prêtes ; les autres sont calculées en arrière-plan
 // (événement « analysis:ready »). Les fichiers sont seulement lus.
 func (a *App) AnalyzeTracks(ids []string) map[string]*Analysis { return a.an.Request(ids) }
+
+// TrackWaveform : forme d'onde d'une piste pour l'éditeur de mix (base64, waveRate points par seconde).
+func (a *App) TrackWaveform(id string) (string, error) {
+	b, err := a.an.Waveform(id)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(b), nil
+}

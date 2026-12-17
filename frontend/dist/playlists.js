@@ -201,7 +201,7 @@ window.Pl = (() => {
     const tip = o ? `${STYLE_LABEL[o.style] || "Fondu"}${o.style !== "cut" && o.dur ? ` · ${nf(o.dur, 1)} s` : ""}${o.at ? " · placée à la main" : ""}` : "Transition vers la suivante";
     return `<button class="ib trx${o ? " on" : ""}" title="${esc(tip)}">${icon("xfade")}</button>`;
   }
-  const bpmText = (a) => (a && a.bpm > 0 && a.beatConf >= 0.25 ? `${Math.round(a.bpm)} BPM` : "");
+  const bpmText = (a) => [MixEdit.bpm(a), Mix.keyText(a)].filter(Boolean).join(" · ");
 
   async function editTransition(i) {
     const d = L.detail;
@@ -210,14 +210,14 @@ window.Pl = (() => {
     const was = trOf(d, i);
     const st = { style: was ? was.style : "auto", dur: was && was.dur ? was.dur : 8, at: was ? +was.at || 0 : 0, in: was ? +was.in || 0 : 0 };
     const side = (t, id) => `<div class="trx-side"><span class="th${t.cover ? "" : " none"}" style="${t.cover ? `background-image:url('${coverURL(t.cover, 96)}')` : ""}"></span>
-      <div style="min-width:0"><b data-notr>${esc(t.title)}</b><small data-notr>${esc(t.artist || t.albumArtist)}</small><small class="trx-bpm" id="${id}"></small></div></div>`;
+      <div style="min-width:0"><b data-notr>${esc(t.title)}</b><small data-notr>${esc(t.artist || t.albumArtist)}</small><small class="trx-bpm" id="${id}" data-notr></small></div></div>`;
     const body = `
       <div class="trx-pair">${side(A, "trx-bpm-a")}<span class="trx-arrow">${icon("next")}</span>${side(B, "trx-bpm-b")}</div>
       <div class="seg" id="trx-style"><button data-v="auto">Automatique</button><button data-v="fade">Fondu</button><button data-v="mix">Mix calé sur le tempo</button><button data-v="cut">Sans fondu</button></div>
       <div id="trx-editor"></div>
       <p class="trx-note" id="trx-note"></p>
-      <p class="trx-hint">Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.</p>`;
-    let aA = null, aB = null, analysing = true, ed = null;
+      <p class="trx-hint">Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement. Barre d'espace : écouter ou mettre en pause.</p>`;
+    let aA = null, aB = null, analysing = true, ed = null, previewing = false;
     const note = () => {
       const el = $("#trx-note");
       if (!el) return;
@@ -231,7 +231,12 @@ window.Pl = (() => {
         const pc = Math.round((Mix.tempoRatio(aA, aB) - 1) * 1000) / 10;
         if (Math.abs(pc) >= 0.1) m.push(`La suivante joue d'abord ${nf(Math.abs(pc), 1)} % plus ${pc > 0 ? "vite" : "lentement"}, puis revient à sa vitesse normale.`);
       } else m.push(st.at > 0 ? "Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu." : "Tempos trop différents pour les aligner : ce sera un fondu.");
-      el.innerHTML = m.map((x) => `<span>${esc(I18N.t(x))}</span>`).join("");
+      if (st.style === "mix" || st.style === "fade") {
+        const km = analysing ? null : Mix.keysMatch(aA, aB);
+        if (km === true) m.push("Tonalités compatibles : les deux chansons sonneront bien ensemble.");
+        else if (km === false) m.push("Tonalités éloignées : gardez le chevauchement court, ou choisissez un passage sans mélodie.");
+      }
+      el.innerHTML = m.map((x) => `<span data-notr>${esc(I18N.t(x))}</span>`).join("");
     };
     const renderStyle = () => { $$("#trx-style button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.style)); note(); if (ed) ed.redraw(); };
     const chosen = () => (st.style === "auto" ? null
@@ -245,7 +250,16 @@ window.Pl = (() => {
       const durA = A.dur || (aA ? aA.dur : 0);
       const at = Math.max(0, (p ? p.tA : durA) - 6);
       playList([A, B], 0, { source: "playlist", plId: d.id, mix, at });
+      previewing = true;
       return false;
+    };
+    // l'écoute en cours est-elle celle de cette transition ?
+    const isPreview = () => previewing && S.queue && S.queue.length === 2 && S.queue[0].id === A.id && S.queue[1].id === B.id;
+    // barre d'espace : écouter, ou mettre en pause / reprendre l'écoute
+    const onKey = (e) => {
+      if (e.key !== " " || e.target.closest("input, textarea, select")) return;
+      e.preventDefault(); e.stopPropagation();
+      if (isPreview() && cur()) P.toggle(); else listen();
     };
     const box = () => $("#pl-modal .gmodal");
     const res = modal(I18N.t("Transition"), body, [
@@ -254,6 +268,7 @@ window.Pl = (() => {
       { label: I18N.t("Enregistrer"), primary: true, focus: true, value: "save" },
     ], () => {
       box().classList.add("wide");
+      $("#pl-modal").addEventListener("keydown", onKey, true);
       renderStyle();
       $$("#trx-style button").forEach((b) => (b.onclick = () => {
         st.style = b.dataset.v;
@@ -271,6 +286,8 @@ window.Pl = (() => {
       });
     });
     const out = await res;
+    $("#pl-modal").removeEventListener("keydown", onKey, true);
+    if (isPreview() && P.playing) P.pause(); // fermer la fenêtre arrête l'écoute
     if (ed) ed.destroy();
     if (box()) box().classList.remove("wide");
     if (out !== "save") return;

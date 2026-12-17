@@ -185,6 +185,12 @@ window.MixEdit = (() => {
       const lab = (s, x, y) => { const t = s.length > 42 ? s.slice(0, 41) + "…" : s; g.fillText(t, Math.max(6, x), y); };
       lab(A.title || "", X(Math.max(v0, 0)) + 6, L.aTop + 5);
       lab(B.title || "", X(Math.max(v0, tOfB(0))) + 6, L.bTop + 5);
+      // tempo et tonalité sous chaque titre
+      g.font = "500 10.5px system-ui, sans-serif"; g.fillStyle = text3;
+      const meta = (a) => [MixEdit.bpm(a), Mix.keyText(a)].filter(Boolean).join(" · ");
+      const mA = meta(aA), mB = meta(aB);
+      if (mA) g.fillText(mA, Math.max(6, X(Math.max(v0, 0)) + 6), L.aTop + 20);
+      if (mB) g.fillText(mB, Math.max(6, X(Math.max(v0, tOfB(0))) + 6), L.bTop + 20);
       // tête de lecture pendant l'écoute
       const ph = playhead(p);
       if (ph != null && ph >= v0 && ph <= v1) {
@@ -240,10 +246,12 @@ window.MixEdit = (() => {
     // passer au placement manuel, depuis ce que l'on voit
     function toManual(p) {
       if (st.at > 0) return;
-      if (st.style === "auto") st.style = p.style === "none" ? "cut" : p.style;
+      // en automatique sans fondu, glisser la suivante veut dire la faire chevaucher : fondu ou mix
+      if (st.style === "auto") st.style = p.style === "none" || p.style === "cut" ? (beatOK() ? "mix" : "fade") : p.style;
       st.at = p.tA;
       st.in = p.startB;
       if (p.X > 0) st.dur = Math.round(p.X * 10) / 10;
+      else if (!(st.dur > 0)) st.dur = 8;
     }
     function snapEntry(tA, startB, rate) {
       // aligne un temps de B sur un temps de A
@@ -355,5 +363,7 @@ window.MixEdit = (() => {
     };
   }
 
-  return { mount, wave };
+  // tempo affiché : « ≈ » quand la grille de temps est peu fiable
+  const bpm = (a) => (a && a.bpm > 0 ? `${a.beatConf >= 0.25 ? "" : "≈ "}${Math.round(a.bpm)} BPM` : "");
+  return { mount, wave, bpm };
 })();

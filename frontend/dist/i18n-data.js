@@ -565,10 +565,12 @@ const dict = {
 "Formes d'onde indisponibles pour ces fichiers.": "Waveforms unavailable for these files.",
 "Placement automatique": "Automatic placement",
 "Pas de transition : les chansons s'enchaînent": "No transition: the songs play back to back",
-"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "Drag the bottom song to choose where it comes in. Pull the handles to change its starting point and how long the songs overlap.",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement. Barre d'espace : écouter ou mettre en pause.": "Drag the bottom song to choose where it comes in. Pull the handles to change its starting point and how long the songs overlap. Space bar: listen or pause.",
 "La suivante commence au point choisi, sans fondu.": "The next track starts at the chosen point, with no crossfade.",
 "Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "Tempos too different to line up: the bass will still be swapped halfway through.",
-"placée à la main": "placed by hand"
+"placée à la main": "placed by hand",
+"Tonalités compatibles : les deux chansons sonneront bien ensemble.": "Compatible keys: the two songs will sound good together.",
+"Tonalités éloignées : gardez le chevauchement court, ou choisissez un passage sans mélodie.": "Distant keys: keep the overlap short, or pick a part without melody."
 },
 "es": {
 "Platine": "Platine",
@@ -1133,10 +1135,12 @@ const dict = {
 "Formes d'onde indisponibles pour ces fichiers.": "Formas de onda no disponibles para estos archivos.",
 "Placement automatique": "Colocación automática",
 "Pas de transition : les chansons s'enchaînent": "Sin transición: las canciones se suceden",
-"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "Arrastra la canción de abajo para elegir dónde entra. Tira de los controladores para cambiar su punto de entrada y la duración de la superposición.",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement. Barre d'espace : écouter ou mettre en pause.": "Arrastra la canción de abajo para elegir dónde entra. Tira de los controladores para cambiar su punto de entrada y la duración de la superposición. Barra espaciadora: escuchar o pausar.",
 "La suivante commence au point choisi, sans fondu.": "La siguiente empieza en el punto elegido, sin fundido.",
 "Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "Tempos demasiado distintos para alinearlos: aun así se intercambiarán los graves a mitad.",
-"placée à la main": "colocada a mano"
+"placée à la main": "colocada a mano",
+"Tonalités compatibles : les deux chansons sonneront bien ensemble.": "Tonalidades compatibles: las dos canciones sonarán bien juntas.",
+"Tonalités éloignées : gardez le chevauchement court, ou choisissez un passage sans mélodie.": "Tonalidades lejanas: mantén la superposición corta o elige un pasaje sin melodía."
 },
 "zh": {
 "Platine": "Platine",
@@ -1701,10 +1705,12 @@ const dict = {
 "Formes d'onde indisponibles pour ces fichiers.": "这些文件无法显示波形。",
 "Placement automatique": "自动定位",
 "Pas de transition : les chansons s'enchaînent": "无过渡：歌曲依次播放",
-"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement.": "拖动下方的歌曲来选择它的进入位置。拖动手柄可更改起点和重叠时长。",
+"Glissez la chanson du bas pour choisir où elle entre. Tirez les poignées pour changer le point d'entrée et la durée du chevauchement. Barre d'espace : écouter ou mettre en pause.": "拖动下方的歌曲来选择它的进入位置。拖动手柄可更改起点和重叠时长。空格键：试听或暂停。",
 "La suivante commence au point choisi, sans fondu.": "下一首从所选位置开始，不做淡入淡出。",
 "Tempos trop différents pour les aligner : les basses seront quand même échangées au milieu.": "节奏相差太大，无法对齐：仍会在中途交换低音。",
-"placée à la main": "手动定位"
+"placée à la main": "手动定位",
+"Tonalités compatibles : les deux chansons sonneront bien ensemble.": "调性相容：两首歌放在一起会很和谐。",
+"Tonalités éloignées : gardez le chevauchement court, ou choisissez un passage sans mélodie.": "调性相差较远：请缩短重叠，或选择没有旋律的段落。"
 }
 };
 /* Modèles : phrases avec des nombres ou des noms. [expression sur le texte français, en, es, zh]

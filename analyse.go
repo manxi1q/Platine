@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	anVersion = 1
+	anVersion = 2     // 2 : tonalité
 	anRate    = 11025 // Hz, mono : assez pour les silences, le niveau et les temps
 	anFrame   = 110   // ≈ 10 ms
 	anTarget  = -14.0 // LUFS visés par le volume égal (comme Spotify « Normal »)
@@ -49,6 +49,8 @@ type Analysis struct {
 	BeatIn   float64 `json:"beatIn"`   // un temps près du début
 	BeatOut  float64 `json:"beatOut"`  // un temps près de la fin
 	BeatConf float64 `json:"beatConf"` // 0 à 1 : fiabilité de la grille de temps
+	Key      int     `json:"key"`      // tonalité : 0-11 majeur (Do…Si), 12-23 mineur ; -1 = inconnue
+	KeyConf  float64 `json:"keyConf"`  // 0 à 1 : netteté de la tonalité
 }
 
 type Analyzer struct {
@@ -267,7 +269,7 @@ func analyseFile(path string) (*Analysis, []byte, error) {
 		}
 		return nil, nil, fmt.Errorf("piste trop courte")
 	}
-	r := &Analysis{V: anVersion, LUFS: math.NaN(), Peak: 1}
+	r := &Analysis{V: anVersion, LUFS: math.NaN(), Peak: 1, Key: -1}
 	s := stderr.String()
 	if i := strings.LastIndex(s, "Summary:"); i >= 0 {
 		s = s[i:]
@@ -383,6 +385,106 @@ func analyseSamples(x []float32, r *Analysis) {
 		}
 	}
 	beats(x, r)
+	musicalKey(x, r)
+}
+
+// ---------------------------------------------------------------------------
+// Tonalité : chromagramme (classes de hauteur) comparé aux profils de Krumhansl-Kessler.
+
+var (
+	kkMajor = [12]float64{6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88}
+	kkMinor = [12]float64{6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17}
+)
+
+func musicalKey(x []float32, r *Analysis) {
+	r.Key, r.KeyConf = -1, 0
+	const N = 4096
+	a0, a1 := int(r.Start*anRate), int(r.End*anRate)-N
+	if a1-a0 < anRate*5 {
+		return
+	}
+	// classe de hauteur de chaque raie (110 Hz à 1 760 Hz)
+	pcOf := make([]int, N/2)
+	for k := range pcOf {
+		pcOf[k] = -1
+		f := float64(k) * anRate / N
+		if f < 110 || f > 1760 {
+			continue
+		}
+		m := int(math.Round(69 + 12*math.Log2(f/440)))
+		pcOf[k] = ((m % 12) + 12) % 12
+	}
+	win := make([]float64, N)
+	for i := range win {
+		win[i] = 0.5 - 0.5*math.Cos(2*math.Pi*float64(i)/float64(N-1))
+	}
+	frames := 240
+	step := (a1 - a0) / frames
+	if step < N/2 {
+		step = N / 2
+	}
+	var chroma [12]float64
+	buf := make([]complex128, N)
+	for p := a0; p <= a1; p += step {
+		for i := 0; i < N; i++ {
+			buf[i] = complex(float64(x[p+i])*win[i], 0)
+		}
+		fft(buf)
+		var fc [12]float64
+		var tot float64
+		for k := 1; k < N/2; k++ {
+			if pcOf[k] < 0 {
+				continue
+			}
+			m := cmplx.Abs(buf[k])
+			fc[pcOf[k]] += m
+			tot += m
+		}
+		if tot < 1e-6 {
+			continue
+		}
+		for i := range fc {
+			chroma[i] += fc[i] / tot
+		}
+	}
+	corr := func(prof [12]float64, rot int) float64 {
+		var mx, my float64
+		for i := 0; i < 12; i++ {
+			mx += chroma[(i+rot)%12]
+			my += prof[i]
+		}
+		mx, my = mx/12, my/12
+		var sxy, sxx, syy float64
+		for i := 0; i < 12; i++ {
+			dx, dy := chroma[(i+rot)%12]-mx, prof[i]-my
+			sxy += dx * dy
+			sxx += dx * dx
+			syy += dy * dy
+		}
+		if sxx == 0 || syy == 0 {
+			return 0
+		}
+		return sxy / math.Sqrt(sxx*syy)
+	}
+	best, second, bk := -2.0, -2.0, -1
+	for k := 0; k < 24; k++ {
+		var c float64
+		if k < 12 {
+			c = corr(kkMajor, k)
+		} else {
+			c = corr(kkMinor, k-12)
+		}
+		if c > best {
+			second, best, bk = best, c, k
+		} else if c > second {
+			second = c
+		}
+	}
+	if best < 0.3 {
+		return
+	}
+	r.Key = bk
+	r.KeyConf = math.Max(0, math.Min(1, (best-second)*5+(best-0.3)))
 }
 
 // ---------------------------------------------------------------------------

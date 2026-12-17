@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-const appVersion = "2.6.0"
+const appVersion = "2.6.0.1"
 
 // Platform : fonctions qui dépendent de l'environnement (Wails sous Windows, serveur de dev ailleurs).
 type Platform interface {

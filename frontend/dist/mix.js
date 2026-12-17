@@ -149,7 +149,7 @@ window.Mix = (() => {
     const tA = Math.max(0.5, Math.min(tr.at, durA - 0.05));
     const startB = Math.max(0, Math.min(+tr.in || 0, durB - 1));
     Object.assign(p, { tA, startB, manual: true });
-    if (tr.style === "cut") return Object.assign(p, { endA: tA, inDur: 0, outDur: 0 });
+    if (tr.style === "cut") return Object.assign(p, { endA: tA + 0.08, inDur: 0.03, outDur: 0.08 });
     const r = tr.style === "mix" ? tempoRatio(aA, aB) || 1 : 1;
     const X = Math.max(0.3, Math.min(XF_MANUAL, +tr.dur || FADE_DEFAULT, durA - tA, (durB - startB) / r / 2));
     if (tr.style === "mix") return Object.assign(p, { rate: r, ov: X, endA: tA + X, inDur: X / 2, outDur: X / 2, fadeOutAt: X / 2, beatA: aA && aA.bpm > 0 ? 60 / aA.bpm : 0.5 });
@@ -185,13 +185,24 @@ window.Mix = (() => {
     }
     return c;
   }
-  function setNow(param, v) { const t = P.ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(v, t); }
-  function ramp(param, from, to, at, dur) {
+  function setNow(param, v) {
     const t = P.ctx.currentTime;
-    param.cancelScheduledValues(t);
-    param.setValueAtTime(from, t);
-    if (dur <= 0.02) { param.setValueAtTime(to, t + Math.max(0, at)); return; }
-    param.setValueCurveAtTime(curve(from, to), t + Math.max(0, at), dur);
+    try { param.cancelScheduledValues(t); param.setValueAtTime(v, t); } catch (e) { try { param.value = v; } catch (e2) {} }
+  }
+  // rampe en puissance constante, en petits segments linéaires : aucun risque de chevauchement
+  // d'automatisations (setValueCurveAtTime refuse certains enchaînements selon le navigateur)
+  function ramp(param, from, to, at, dur) {
+    const t = P.ctx.currentTime, t0 = t + Math.max(0, at);
+    try {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+      param.setValueAtTime(from, t0);
+      if (dur <= 0.02) { param.setValueAtTime(to, t0 + 0.005); return; }
+      const c = curve(from, to), n = 24;
+      for (let i = 1; i <= n; i++) param.linearRampToValueAtTime(c[Math.round((i / n) * (CURVE - 1))], t0 + (i / n) * dur);
+    } catch (e) {
+      try { param.cancelScheduledValues(t); param.value = to; } catch (e2) {}
+    }
   }
   function bass(k, db, at, dur) {
     const f = P.lows && P.lows[k];
@@ -341,6 +352,35 @@ window.Mix = (() => {
   }
   function setSettings() { compute(); const c = cur(); if (c) request([c, ...S.order.slice(S.pos + 1, S.pos + 3).map((i) => S.queue[i])]); P.applyRG(); }
 
-  return { analysis, analyse, request, onReady, levelGain, levelLabel, planFor, transitionFor, tempoRatio, beatable, key, compute,
+  /* ------------------------------------------------------------ Tonalité */
+  const KEY_FR = ["Do", "Do♯", "Ré", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"];
+  const KEY_ES = ["Do", "Do♯", "Re", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"];
+  const KEY_EN = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+  const hasKey = (a) => !!(a && a.key >= 0 && a.key < 24 && a.keyConf > 0);
+  // code Camelot (roue des DJ) : 8B = Do majeur, 8A = La mineur
+  function camelot(k) {
+    const pc = k % 12, major = k < 12;
+    const n = ((((major ? pc : (pc + 3) % 12) * 7) % 12) + 7) % 12 + 1;
+    return n + (major ? "B" : "A");
+  }
+  function keyText(a) {
+    if (!hasKey(a)) return "";
+    const pc = a.key % 12, minor = a.key >= 12, l = window.I18N && I18N.lang ? I18N.lang() : "fr";
+    let name;
+    if (l === "en") name = `${KEY_EN[pc]} ${minor ? "minor" : "major"}`;
+    else if (l === "es") name = `${KEY_ES[pc]} ${minor ? "menor" : "mayor"}`;
+    else if (l === "zh") name = `${KEY_EN[pc]} ${minor ? "小调" : "大调"}`;
+    else name = `${KEY_FR[pc]} ${minor ? "mineur" : "majeur"}`;
+    return `${name} (${camelot(a.key)})`;
+  }
+  // tonalités voisines sur la roue : même numéro, ±1, ou relative (A/B)
+  function keysMatch(aA, aB) {
+    if (!hasKey(aA) || !hasKey(aB)) return null;
+    const ca = camelot(aA.key), cb = camelot(aB.key);
+    const na = parseInt(ca, 10), nb = parseInt(cb, 10), d = Math.min((na - nb + 12) % 12, (nb - na + 12) % 12);
+    return na === nb || (d === 1 && ca.slice(-1) === cb.slice(-1));
+  }
+
+  return { analysis, analyse, keyText, keysMatch, camelot, request, onReady, levelGain, levelLabel, planFor, transitionFor, tempoRatio, beatable, key, compute,
     abort, busy, onTrack, onQueue, wantsPreload, setSettings, sameAlbumNext, get plan() { return M.plan; }, get act() { return M.act; } };
 })();

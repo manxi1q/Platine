@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-const appVersion = "2.3.0"
+const appVersion = "2.4.0"
 
 // Platform : fonctions qui dépendent de l'environnement (Wails sous Windows, serveur de dev ailleurs).
 type Platform interface {
@@ -79,6 +79,7 @@ type App struct {
 	state *State
 	args  []string
 	grav  *gravure.Service
+	pls   *Playlists
 }
 
 func configFile(name string) string {
@@ -114,6 +115,9 @@ func NewApp(p Platform, args []string) (*App, error) {
 	loadJSON("config.json", a.cfg)
 	loadJSON("etat.json", a.state)
 	a.lib = NewLibrary()
+	a.pls = NewPlaylists(filepath.Dir(configFile("config.json")))
+	a.pls.onChange = func() { a.plat.Emit("playlists:changed", nil) }
+	a.lib.extraCover = a.pls.CoverPath
 	var warming sync.Mutex
 	a.lib.onChange = func() {
 		a.plat.Emit("library:changed", nil)

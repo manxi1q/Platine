@@ -50,6 +50,11 @@ const ICONS = {
   alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+  playlist: '<path d="M3 6h13M3 11h13M3 16h8"/><circle cx="17" cy="18" r="2.6"/><path d="M19.6 18V9.5l2.4-1"/>',
+  addlist: '<path d="M3 6h12M3 11h12M3 16h7"/><path d="M18 13v8M14 17h8"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  grip: '<circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none"/>',
 };
 const GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.6 12.4c1.2-2.3 2.4-2.3 3.6 0s2.4 2.3 3.6 0 2.4-2.3 3.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const icon = (n) => `<svg class="ic" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
@@ -249,13 +254,15 @@ function contextMenu(e, items) {
   m.onclick = (ev) => { const b = ev.target.closest("button"); if (b) { m.hidden = true; items[+b.dataset.i].fn(); } };
 }
 document.addEventListener("mousedown", (e) => { if (!e.target.closest("#ctxmenu")) $("#ctxmenu").hidden = true; });
-function trackMenu(e, list, i) {
+function trackMenu(e, list, i, extra = [], opt = {}) {
   const t = list[i];
   const al = S.lib.albumByKey.get(t.albumKey);
   contextMenu(e, [
-    { icon: "play", label: "Lire", fn: () => playList(list, i) },
+    { icon: "play", label: "Lire", fn: () => playList(list, i, opt) },
     { icon: "playnext", label: "Lire ensuite", fn: () => enqueue([t], true) },
     { icon: "queue", label: "Ajouter à la file d'attente", fn: () => enqueue([t]) },
+    { icon: "addlist", label: "Ajouter à une playlist…", fn: () => Pl.addTo([t]) },
+    ...extra,
     "-",
     ...(al ? [{ icon: "album", label: "Aller à l'album", fn: () => openAlbum(al.key) }] : []),
     { icon: "external", label: `Afficher dans ${FILEMGR()}`, fn: () => api().Reveal(t.path) },
@@ -267,13 +274,16 @@ function trackMenu(e, list, i) {
 
 /* ================================================================ Navigation */
 function setView(v) {
-  if (v !== "album") S.prevView = v === "now" || v === "settings" || v === "queue" ? S.prevView : v;
+  if (v === "playlist" && !Pl.current()) v = "playlists";
+  if (v !== "album" && v !== "playlist") S.prevView = v === "now" || v === "settings" || v === "queue" ? S.prevView : v;
   S.view = v;
-  $$(".nav[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v || (v === "album" && b.dataset.view === "albums")));
+  $$(".nav[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v || (v === "album" && b.dataset.view === "albums") || (v === "playlist" && b.dataset.view === "playlists")));
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   if (v === "tracks") renderTracks();
   if (v === "queue") renderQueue();
   if (v === "albums") renderAlbums();
+  if (v === "playlists") Pl.renderList();
+  if (v === "playlist") Pl.renderDetail();
   if (v === "now") resizeViz();
   saveState();
 }
@@ -307,6 +317,7 @@ async function loadLibrary() {
   if (S.view === "albums") renderAlbums();
   if (S.view === "tracks") renderTracks();
   if (S.view === "album" && S.album) renderAlbum();
+  Pl.libraryChanged();
   renderNow(false);
 }
 const reloadLibrary = debounce(loadLibrary, 500);
@@ -360,6 +371,7 @@ $("#album-grid").addEventListener("contextmenu", (e) => {
     { icon: "shuffle", label: "Lire en aléatoire", fn: () => playAlbum(a.key, true) },
     { icon: "playnext", label: "Lire ensuite", fn: () => enqueue(ts, true) },
     { icon: "queue", label: "Ajouter à la file d'attente", fn: () => enqueue(ts) },
+    { icon: "addlist", label: "Ajouter à une playlist…", fn: () => Pl.addTo(ts) },
     "-",
     { icon: "external", label: `Afficher dans ${FILEMGR()}`, fn: () => api().Reveal(ts[0].path) },
     "-",
@@ -392,6 +404,7 @@ function renderAlbum() {
         <button class="btn btn-primary" id="al-play"><i data-icon="play"></i>Lire</button>
         <button class="btn" id="al-shuffle"><i data-icon="shuffle"></i>Aléatoire</button>
         <button class="btn" id="al-queue"><i data-icon="queue"></i>Ajouter à la file</button>
+        <button class="btn" id="al-pl"><i data-icon="addlist"></i>Playlist</button>
         <button class="btn" id="al-reveal"><i data-icon="external"></i>${FILEMGR_SHORT()}</button>
         <button class="btn" id="al-grav" title="Ajoute l'album à la liste de conversion (rien n'est converti avant votre confirmation)"><i data-icon="lathe"></i>Convertisseur</button>
       </div>
@@ -401,6 +414,7 @@ function renderAlbum() {
   $("#al-play").onclick = () => playAlbum(a.key);
   $("#al-shuffle").onclick = () => playAlbum(a.key, true);
   $("#al-queue").onclick = () => enqueue(ts);
+  $("#al-pl").onclick = () => Pl.addTo(ts);
   $("#al-reveal").onclick = () => api().Reveal(ts[0].path);
   $("#al-grav").onclick = () => Grav.addTracks(ts);
   const c = cur();
@@ -485,8 +499,8 @@ $("#btn-play-all").onclick = () => S.trackList.length && playList(S.trackList, 0
 $("#btn-shuffle-all").onclick = () => S.trackList.length && playList(S.trackList, Math.floor(Math.random() * S.trackList.length), { shuffle: true });
 
 $("#search").addEventListener("input", debounce(() => {
-  if (query() && !["albums", "tracks"].includes(S.view)) setView("tracks");
-  if (S.view === "albums") renderAlbums(); else if (S.view === "tracks") renderTracks();
+  if (query() && !["albums", "tracks", "playlists"].includes(S.view)) setView("tracks");
+  if (S.view === "albums") renderAlbums(); else if (S.view === "tracks") renderTracks(); else if (S.view === "playlists") Pl.renderList();
 }, 150));
 
 /* ================================================================ File d'attente */
@@ -603,6 +617,7 @@ $("#qlist").addEventListener("drop", (e) => {
   afterQueueChange(); P.preloadNext();
 });
 $("#qlist").addEventListener("dragend", () => { dragP = -1; renderQueue(); });
+$("#btn-q-save").onclick = () => { if (S.order.length) Pl.create(S.order.map((qi) => S.queue[qi])); };
 $("#btn-q-clear").onclick = () => { if (S.pos < 0) return; S.queue = [cur()]; S.order = [0]; S.pos = 0; afterQueueChange(); P.preloadNext(); };
 
 /* ================================================================ Moteur audio */
@@ -1397,6 +1412,7 @@ function toggleEQ(show) {
 /* ================================================================ Clavier, glisser-déposer */
 document.addEventListener("keydown", (e) => {
   if ((modKey(e) && e.key.toLowerCase() === "f")) { e.preventDefault(); $("#search").focus(); $("#search").select(); return; }
+  if (Pl.modalOpen()) return;
   if (e.target.closest("input, select, textarea")) { if (e.key === "Escape") { e.target.blur(); } return; }
   const k = e.key;
   if (k === " ") { e.preventDefault(); P.toggle(); }
@@ -1419,8 +1435,14 @@ addEventListener("dragenter", (e) => {
   const items = [...(e.dataTransfer.items || [])];
   const img = items.length === 1 && /^image\//.test(items[0].type);
   const grav = S.view === "gravure";
+  const pl = Pl.dropTarget();
+  if (pl) {
+    $("#drop b").textContent = img ? "Déposez pour changer la pochette de la playlist" : "Déposez pour ajouter à la playlist";
+    $("#drop span").textContent = img ? "L'image est copiée dans Platine, l'originale n'est pas touchée" : "Vos fichiers restent où ils sont";
+  } else {
   $("#drop b").textContent = grav ? "Déposez pour ajouter au Convertisseur" : img ? "Déposez pour habiller le disque" : "Déposez pour écouter";
   $("#drop span").textContent = grav ? "Rien n'est converti avant votre confirmation" : img ? (cur() ? `Image du disque de « ${cur().album || "cet album"} », enregistrée dans son dossier` : "Faites d'abord jouer l'album") : "Fichiers ou dossiers";
+  }
   $("#drop").classList.add("on");
 });
 addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("#drop").classList.remove("on"); } });
@@ -1596,6 +1618,7 @@ async function boot() {
   S.volume = st.volume ?? 0.8; S.muted = !!st.muted; S.shuffle = !!st.shuffle; S.repeat = st.repeat || "off";
   P.applyVolume(); renderBarButtons();
   await loadLibrary();
+  await Pl.boot();
   if (d.openNow && d.openNow.length) {
     playList(sortNatural(d.openNow), 0);
     setView("now");
@@ -1605,7 +1628,7 @@ async function boot() {
     S.pos = Math.min(Math.max(0, st.index || 0), S.order.length - 1);
     P.load(cur(), false, st.position || 0);
     afterQueueChange();
-    setView(st.view && st.view !== "settings" ? st.view : "now");
+    setView(st.view && st.view !== "settings" && st.view !== "playlist" ? st.view : st.view === "playlist" ? "playlists" : "now");
   } else {
     setView(S.lib.albums.length ? "albums" : "albums");
   }
@@ -1620,7 +1643,7 @@ async function boot() {
   });
   rt().EventsOn("open:tracks", (ts) => { if (ts && ts.length) { playList(sortNatural(ts), 0); setView("now"); } });
   // dans la Gravure, un dépôt ajoute à la liste (sans rien graver) ; ailleurs, il fait jouer
-  rt().OnFileDrop((x, y, paths) => paths && paths.length && (S.view === "gravure" ? Grav.addPaths(paths) : openPaths(paths)), false);
+  rt().OnFileDrop((x, y, paths) => paths && paths.length && (S.view === "gravure" ? Grav.addPaths(paths) : Pl.dropTarget() ? Pl.dropPaths(paths) : openPaths(paths)), false);
   Grav.boot();
   bindUpdates();
   addEventListener("beforeunload", saveStateNow);

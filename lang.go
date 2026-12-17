@@ -21,6 +21,7 @@ var nativeText = map[string][3]string{ // en, es, zh
 	"Ajouter un dossier à convertir (sous-dossiers inclus)": {"Add a folder to convert (subfolders included)", "Añadir una carpeta para convertir (con subcarpetas)", "添加要转换的文件夹（含子文件夹）"},
 	"Choisir où enregistrer les copies":                     {"Choose where to save the copies", "Elegir dónde guardar las copias", "选择副本的保存位置"},
 	"Choisir la pochette des copies":                        {"Choose the cover for the copies", "Elegir la portada de las copias", "选择副本的封面"},
+	"Choisir la pochette de la playlist":                    {"Choose the playlist cover", "Elegir la portada de la lista", "选择播放列表封面"},
 	"Quitter":                                               {"Quit", "Salir", "退出"},
 	"Annuler":                                               {"Cancel", "Cancelar", "取消"},
 	"Lecteur audio · Studio Manix":                          {"Audio player · Studio Manix", "Reproductor de audio · Studio Manix", "音频播放器 · Studio Manix"},

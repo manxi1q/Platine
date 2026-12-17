@@ -35,6 +35,7 @@
       <button class="nav" data-view="now"><i data-icon="disc"></i><span>En lecture</span></button>
       <button class="nav" data-view="albums"><i data-icon="grid"></i><span>Albums</span><b class="cnt" id="cnt-albums"></b></button>
       <button class="nav" data-view="tracks"><i data-icon="list"></i><span>Pistes</span><b class="cnt" id="cnt-tracks"></b></button>
+      <button class="nav" data-view="playlists"><i data-icon="playlist"></i><span>Playlists</span><b class="cnt" id="cnt-pl"></b></button>
       <button class="nav" data-view="queue"><i data-icon="queue"></i><span>File d'attente</span><b class="cnt" id="cnt-queue"></b></button>
       <div class="nav-sep"></div>
       <button class="nav ghost" id="nav-open"><i data-icon="file"></i><span>Ouvrir des fichiers</span></button>
@@ -124,6 +125,36 @@
         </div>
       </section>
 
+      <!-- ===================== PLAYLISTS ===================== -->
+      <section class="view" id="view-playlists">
+        <div class="head">
+          <div><h2>Playlists</h2><p class="sub" id="pl-sub"></p></div>
+          <div class="head-tools">
+            <div class="select"><select id="pl-sort">
+              <option value="updated">Modifiées récemment</option><option value="name">Par nom</option>
+            </select></div>
+            <button class="btn" id="pl-new"><i data-icon="plus"></i>Nouvelle playlist</button>
+          </div>
+        </div>
+        <div class="scroll" id="pl-scroll">
+          <div class="grid" id="pl-grid"></div>
+          <div class="empty" id="pl-empty" hidden>
+            <div class="empty-pl"><i data-icon="playlist"></i></div>
+            <h3>Aucune playlist pour l'instant</h3>
+            <p>Créez une playlist, puis ajoutez-y des pistes ou des albums avec un clic droit, « Ajouter à une playlist ».<br>Vos fichiers de musique ne sont jamais modifiés : une playlist retient seulement où ils sont.</p>
+            <div class="row-btns"><button class="btn btn-primary" id="pl-empty-new"><i data-icon="plus"></i>Créer une playlist</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PLAYLIST (détail) ===================== -->
+      <section class="view" id="view-playlist">
+        <div class="scroll" id="pl-detail-scroll">
+          <div class="album-hero pl-hero" id="pl-hero"></div>
+          <div class="tracklist pl-tracks" id="pl-tracks"></div>
+        </div>
+      </section>
+
       <!-- ===================== PISTES ===================== -->
       <section class="view" id="view-tracks">
         <div class="head">
@@ -147,6 +178,7 @@
         <div class="head">
           <div><h2>File d'attente</h2><p class="sub" id="queue-sub"></p></div>
           <div class="head-tools">
+            <button class="btn" id="btn-q-save"><i data-icon="playlist"></i>Enregistrer en playlist</button>
             <button class="btn" id="btn-q-clear"><i data-icon="trash"></i>Vider</button>
           </div>
         </div>
@@ -394,11 +426,13 @@
       <button class="btn btn-sm btn-primary" id="upd-go">Mettre à jour</button>
     </div>
   </div>
+  <div class="gmodal-back" id="pl-modal" hidden><div class="gmodal glass" role="dialog" aria-modal="true"><h3 id="pl-modal-title"></h3><div class="gmodal-body" id="pl-modal-body"></div><div class="gmodal-foot" id="pl-modal-foot"></div></div></div>
   <div class="gmodal-back" id="g-modal" hidden><div class="gmodal glass" role="dialog" aria-modal="true"><h3 id="g-modal-title"></h3><div class="gmodal-body" id="g-modal-body"></div><div class="gmodal-foot" id="g-modal-foot"></div></div></div>
 
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
   <script src="gravure.js"></script>
+  <script src="playlists.js"></script>
 </body>
 </html>

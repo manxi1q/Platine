@@ -7,6 +7,8 @@ Lecteur audio pour Windows et macOS, pensé pour les collections FLAC et les rip
 - Paroles synchronisées (fichier `.lrc`, étiquettes, ou en ligne via LRCLIB et Lyrics.ovh)
 - **Convertisseur** : copies converties dans d'autres formats (MP3, AAC, FLAC, Opus…) avec éditeur d'étiquettes.
   Les fichiers d'origine sont verrouillés : jamais modifiés, déplacés ni supprimés.
+- **Playlists** : listes de lecture avec nom, description et pochette au choix (sinon une mosaïque des albums).
+  Elles sont rangées dans les données de Platine ; les fichiers de musique ne sont jamais touchés.
 - Mises à jour intégrées
 
 ## Installer

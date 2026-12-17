@@ -98,6 +98,8 @@ type Library struct {
 	onChange func()
 	onScan   func(done, total int, running bool)
 	probeQ   chan string
+	// extraCover : pochettes qui ne viennent pas de la musique (playlists), gardées dans les données de Platine
+	extraCover func(key string) string
 }
 
 func NewLibrary() *Library {
@@ -173,8 +175,12 @@ func (l *Library) CoverKeys() []string {
 
 func (l *Library) CoverPath(key string) string {
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.covers[key]
+	p := l.covers[key]
+	l.mu.Unlock()
+	if p == "" && l.extraCover != nil {
+		p = l.extraCover(key)
+	}
+	return p
 }
 
 // Snapshot renvoie les pistes de la bibliothèque et les albums.

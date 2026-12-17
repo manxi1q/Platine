@@ -6,6 +6,7 @@
 window.Pl = (() => {
   const L = { list: [], cur: null, detail: null, booted: false, editing: null };
   const A = () => api();
+  const A_ = A;
   const errMsg = (e) => (e && e.message ? e.message : String(e || ""));
 
   /* ------------------------------------------------------------ Fenêtre */
@@ -132,9 +133,10 @@ window.Pl = (() => {
     return d ? playable(d) : [];
   }
   async function play(id, shuffle = false) {
-    const ts = await tracksOf(id);
+    const d = id === L.cur && L.detail ? L.detail : await A().GetPlaylist(id);
+    const ts = d ? playable(d) : [];
     if (!ts.length) return toast("Cette playlist est vide.", "err");
-    playList(ts, shuffle ? Math.floor(Math.random() * ts.length) : 0, { shuffle, source: "playlist" });
+    playList(ts, shuffle ? Math.floor(Math.random() * ts.length) : 0, { shuffle, source: "playlist", plId: id, mix: mixOf(d) });
   }
   async function queueAll(id) { const ts = await tracksOf(id); if (ts.length) enqueue(ts); }
 
@@ -178,6 +180,124 @@ window.Pl = (() => {
     renderRows();
   }
 
+  /* ------------------------------------------------------------ Transitions réglées */
+  // clé d'une transition : les deux chemins, comme dans Platine (playlists.go)
+  const trKey = (a, b) => String(a || "").toLowerCase() + "\n" + String(b || "").toLowerCase();
+  // transitions de la playlist, indexées par les chemins des pistes (comme Mix.key)
+  function mixOf(d) {
+    if (!d || !d.mix) return null;
+    const out = {};
+    for (let i = 0; i + 1 < d.tracks.length; i++) {
+      const o = d.mix[trKey(d.paths[i], d.paths[i + 1])];
+      if (o) out[Mix.key(d.tracks[i], d.tracks[i + 1])] = o;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  const trOf = (d, i) => (d.mix && i + 1 < d.paths.length ? d.mix[trKey(d.paths[i], d.paths[i + 1])] || null : null);
+  const STYLE_LABEL = { fade: "Fondu", mix: "Mix calé sur le tempo", cut: "Sans fondu" };
+  function trxBtn(d, i) {
+    if (i >= d.tracks.length - 1 || d.missing[i] || d.missing[i + 1]) return "<span></span>";
+    const o = trOf(d, i);
+    const tip = o ? `${STYLE_LABEL[o.style] || "Fondu"}${o.style !== "cut" && o.dur ? ` · ${o.dur} s` : ""}` : "Transition vers la suivante";
+    return `<button class="ib trx${o ? " on" : ""}" title="${esc(tip)}">${icon("xfade")}</button>`;
+  }
+  const bpmText = (a) => (a && a.bpm > 0 && a.beatConf >= 0.25 ? `${Math.round(a.bpm)} BPM` : "");
+
+  async function editTransition(i) {
+    const d = L.detail;
+    if (!d || i >= d.tracks.length - 1) return;
+    const A = d.tracks[i], B = d.tracks[i + 1];
+    const was = trOf(d, i);
+    const st = { style: was ? was.style : "auto", dur: was && was.dur ? was.dur : 8 };
+    const side = (t, id) => `<div class="trx-side"><span class="th${t.cover ? "" : " none"}" style="${t.cover ? `background-image:url('${coverURL(t.cover, 96)}')` : ""}"></span>
+      <div style="min-width:0"><b data-notr>${esc(t.title)}</b><small data-notr>${esc(t.artist || t.albumArtist)}</small><small class="trx-bpm" id="${id}"></small></div></div>`;
+    const body = `
+      <div class="trx-pair">${side(A, "trx-bpm-a")}<span class="trx-arrow">${icon("next")}</span>${side(B, "trx-bpm-b")}</div>
+      <div class="trx-lbl">Style</div>
+      <div class="seg" id="trx-style"><button data-v="auto">Automatique</button><button data-v="fade">Fondu</button><button data-v="mix">Mix calé sur le tempo</button><button data-v="cut">Sans fondu</button></div>
+      <div id="trx-dur-wrap"><div class="trx-lbl">Durée</div>
+        <div class="xf-row"><div class="eq-hslider xf-slider" id="trx-dur" role="slider" aria-label="Durée"><div class="hs-fill"></div><div class="hs-knob"></div></div><span class="xf-val" id="trx-dur-val"></span></div></div>
+      <p class="trx-note" id="trx-note"></p>`;
+    let aA = null, aB = null, analysing = true;
+    const note = () => {
+      const el = $("#trx-note");
+      if (!el) return;
+      const m = [];
+      if (st.style === "auto") m.push("Suit vos réglages de transition (Paramètres → Transitions).");
+      else if (st.style === "cut") m.push("La suivante commence tout de suite, sans les silences du début et de la fin.");
+      else if (st.style === "fade") m.push("Les deux chansons se croisent en douceur.");
+      else if (analysing) m.push("Analyse du tempo…");
+      else if (Mix.beatable(aA, aB)) {
+        m.push("Les temps des deux chansons seront alignés.");
+        const pc = Math.round((Mix.tempoRatio(aA, aB) - 1) * 1000) / 10;
+        if (Math.abs(pc) >= 0.1) m.push(`La suivante joue d'abord ${nf(Math.abs(pc), 1)} % plus ${pc > 0 ? "vite" : "lentement"}, puis revient à sa vitesse normale.`);
+      } else m.push("Tempos trop différents pour les aligner : ce sera un fondu.");
+      el.innerHTML = m.map((x) => `<span>${esc(I18N.t(x))}</span>`).join("");
+    };
+    const renderDur = () => {
+      const x = st.dur / 12;
+      $("#trx-dur .hs-knob").style.left = x * 100 + "%";
+      $("#trx-dur .hs-fill").style.left = "0%";
+      $("#trx-dur .hs-fill").style.width = x * 100 + "%";
+      $("#trx-dur").setAttribute("aria-valuenow", st.dur);
+      $("#trx-dur-val").textContent = `${st.dur} s`;
+      $("#trx-dur-wrap").hidden = st.style === "auto" || st.style === "cut";
+    };
+    const renderStyle = () => { $$("#trx-style button").forEach((b) => b.classList.toggle("on", b.dataset.v === st.style)); renderDur(); note(); };
+    const chosen = () => (st.style === "auto" ? null : { style: st.style, dur: st.style === "cut" ? 0 : st.dur });
+    // écouter : la fin de A puis le début de B, avec ce réglage (sans l'enregistrer)
+    const listen = () => {
+      const mix = Object.assign({}, mixOf(d) || {});
+      const k = Mix.key(A, B), tr = chosen();
+      if (tr) mix[k] = tr; else delete mix[k];
+      const durA = A.dur || (aA ? aA.dur : 0);
+      let at = 0;
+      if (durA > 0) {
+        const old = S.plMix, oldSrc = S.source;
+        S.plMix = mix; S.source = "playlist";
+        const p = Mix.planFor(A, B, durA);
+        S.plMix = old; S.source = oldSrc;
+        at = Math.max(0, (p ? p.tA : (aA ? aA.end : durA)) - 7);
+      }
+      playList([A, B], 0, { source: "playlist", plId: d.id, mix, at });
+      return false;
+    };
+    const res = modal(I18N.t("Transition"), body, [
+      { label: I18N.t("Écouter"), run: listen },
+      { label: I18N.t("Annuler") },
+      { label: I18N.t("Enregistrer"), primary: true, focus: true, value: "save" },
+    ], () => {
+      renderStyle();
+      $$("#trx-style button").forEach((b) => (b.onclick = () => { st.style = b.dataset.v; if (st.style !== "cut" && !st.dur) st.dur = 8; renderStyle(); }));
+      const setDur = (x) => { st.dur = Math.max(1, Math.round(x * 12)); renderDur(); };
+      dragBar($("#trx-dur"), setDur, setDur);
+      $("#trx-dur").tabIndex = 0;
+      $("#trx-dur").addEventListener("keydown", (e) => {
+        const k = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+        if (!k) return;
+        e.preventDefault(); e.stopPropagation();
+        st.dur = Math.max(1, Math.min(12, st.dur + k)); renderDur();
+      });
+      Promise.all([Mix.analyse(A), Mix.analyse(B)]).then(([x, y]) => {
+        aA = x; aB = y; analysing = false;
+        if ($("#trx-bpm-a")) $("#trx-bpm-a").textContent = bpmText(x);
+        if ($("#trx-bpm-b")) $("#trx-bpm-b").textContent = bpmText(y);
+        note();
+      });
+    });
+    if ((await res) !== "save") return;
+    const tr = chosen();
+    try {
+      await A_().SetPlaylistTransition(d.id, d.paths[i], d.paths[i + 1], tr ? tr.style : "auto", tr ? tr.dur : 0);
+    } catch (e) { return toast(errMsg(e), "err"); }
+    const k = trKey(d.paths[i], d.paths[i + 1]);
+    d.mix = Object.assign({}, d.mix || {});
+    if (tr) d.mix[k] = tr; else delete d.mix[k];
+    if (S.source === "playlist" && S.plId === d.id) { S.plMix = mixOf(d); Mix.onQueue(); }
+    renderRows();
+    toast(I18N.t("Transition enregistrée"));
+  }
+
   function renderRows() {
     const d = L.detail, c = cur();
     const box = $("#pl-tracks");
@@ -195,6 +315,7 @@ window.Pl = (() => {
         <span class="al" data-notr>${esc(t.album)}</span>
         <span class="q${qq.hi ? " hi" : ""}">${miss ? "" : esc(qq.short)}</span>
         <span class="d">${miss ? "" : fmtTime(t.dur)}</span>
+        ${trxBtn(d, i)}
         <button class="ib x" title="Retirer de la playlist">${icon("x")}</button></div>`;
     }).join("");
   }
@@ -204,7 +325,7 @@ window.Pl = (() => {
     if (d.missing[i]) return;
     const ts = playable(d);
     const k = d.missing.slice(0, i).filter((m) => !m).length;
-    playList(ts, k, { source: "playlist" });
+    playList(ts, k, { source: "playlist", plId: d.id, mix: mixOf(d) });
   }
   const box = $("#pl-tracks");
   box.addEventListener("click", (e) => {
@@ -212,9 +333,10 @@ window.Pl = (() => {
     if (!r) return;
     const i = +r.dataset.i;
     if (e.target.closest(".x")) return removeAt([i]);
+    if (e.target.closest(".trx")) return editTransition(i);
     if (e.target.closest(".n")) playAt(i);
   });
-  box.addEventListener("dblclick", (e) => { const r = e.target.closest(".pltr"); if (r && !e.target.closest(".x, .grip")) playAt(+r.dataset.i); });
+  box.addEventListener("dblclick", (e) => { const r = e.target.closest(".pltr"); if (r && !e.target.closest(".x, .grip, .trx")) playAt(+r.dataset.i); });
   box.addEventListener("contextmenu", (e) => {
     const r = e.target.closest(".pltr");
     if (!r) return;
@@ -223,7 +345,8 @@ window.Pl = (() => {
     if (d.missing[i]) { contextMenu(e, [rm]); return; }
     const ts = playable(d);
     const k = d.missing.slice(0, i).filter((m) => !m).length;
-    trackMenu(e, ts, k, [rm], { source: "playlist" });
+    const tx = i < d.tracks.length - 1 && !d.missing[i + 1] ? [{ icon: "xfade", label: "Transition vers la suivante…", fn: () => editTransition(i) }] : [];
+    trackMenu(e, ts, k, [...tx, rm], { source: "playlist", plId: d.id, mix: mixOf(d) });
   });
   // glisser pour changer l'ordre
   let dragI = -1;

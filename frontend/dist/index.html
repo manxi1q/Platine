@@ -316,6 +316,17 @@
             </div>
 
             <div class="card set">
+              <h4>Transitions</h4>
+              <div class="srow col"><div><b>Fondu enchaîné</b><small>La chanson suivante commence pendant que celle-ci s'efface. À 0 s, il n'y a pas de fondu.</small></div>
+                <div class="xf-row"><div class="eq-hslider xf-slider" id="set-xfade" role="slider" aria-label="Fondu enchaîné"><div class="hs-fill"></div><div class="hs-knob"></div></div><span class="xf-val" id="set-xfade-val"></span></div></div>
+              <label class="srow"><div><b>Transitions intelligentes</b><small>Saute les silences au début et à la fin des pistes, et lance la suivante pendant le fondu de fin d'une chanson. Chaque piste est analysée une seule fois ; vos fichiers ne sont pas modifiés.</small></div><input type="checkbox" class="switch" id="set-smart"></label>
+              <label class="srow"><div><b>Volume égal</b><small>Met toutes les pistes au même volume d'après l'analyse du son, comme Spotify. Remplace ReplayGain pour les pistes déjà analysées.</small></div><input type="checkbox" class="switch" id="set-level"></label>
+              <div class="srow col" id="beatmix-row"><div><b>Mix calé sur le tempo</b><small>Pendant le fondu enchaîné, Platine aligne les temps des deux chansons quand leurs tempos sont proches et échange les basses au milieu, comme un DJ. Dans une playlist, vous pouvez aussi régler chaque transition.</small></div>
+                <div class="seg" id="set-beatmix"><button data-v="off">Désactivé</button><button data-v="playlists">Dans les playlists</button><button data-v="all">Partout</button></div></div>
+              <label class="srow"><div><b>Albums sans fondu</b><small>Deux pistes qui se suivent sur un même album s'enchaînent sans fondu, comme sur le disque (albums live, albums sans blanc).</small></div><input type="checkbox" class="switch" id="set-albumkeep"></label>
+            </div>
+
+            <div class="card set">
               <h4>Bibliothèque</h4>
               <div class="folders" id="folders"></div>
               <div class="srow">
@@ -432,6 +443,7 @@
   <script src="i18n-data.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script src="mix.js"></script>
   <script src="gravure.js"></script>
   <script src="playlists.js"></script>
 </body>

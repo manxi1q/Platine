@@ -43,6 +43,30 @@ type Playlist struct {
 	Paths       []string `json:"paths"`
 	Created     int64    `json:"created"`
 	Updated     int64    `json:"updated"`
+	// Transitions réglées à la main : clé « chemin A » + "\n" + « chemin B » (A puis B).
+	Mix map[string]*PlTransition `json:"mix,omitempty"`
+}
+
+// PlTransition : passage d'une piste à la suivante dans une playlist.
+type PlTransition struct {
+	Style string  `json:"style"` // fade (fondu), mix (calé sur le tempo), cut (sans fondu)
+	Dur   float64 `json:"dur"`   // secondes (0 à 12)
+}
+
+func mixKey(a, b string) string {
+	return strings.ToLower(filepath.Clean(a)) + "\n" + strings.ToLower(filepath.Clean(b))
+}
+
+func copyMix(m map[string]*PlTransition) map[string]*PlTransition {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make(map[string]*PlTransition, len(m))
+	for k, v := range m {
+		c := *v
+		out[k] = &c
+	}
+	return out
 }
 
 type plFile struct {
@@ -196,6 +220,7 @@ func (p *Playlists) Get(id string) *Playlist {
 	}
 	c := *x
 	c.Paths = append([]string{}, x.Paths...)
+	c.Mix = copyMix(x.Mix)
 	return &c
 }
 
@@ -206,6 +231,7 @@ func (p *Playlists) All() []Playlist {
 	for _, x := range p.list {
 		c := *x
 		c.Paths = append([]string{}, x.Paths...)
+		c.Mix = copyMix(x.Mix)
 		out = append(out, c)
 	}
 	return out
@@ -305,12 +331,54 @@ func (p *Playlists) Duplicate(id, name string) (*Playlist, error) {
 		return nil, fmt.Errorf("playlist introuvable")
 	}
 	x, err := p.Create(name, src.Description, src.Paths)
-	if err != nil || src.Cover == "" {
+	if err != nil || (src.Cover == "" && len(src.Mix) == 0) {
 		return x, err
 	}
-	err = p.edit(x.ID, func(y *Playlist) error { y.Cover = src.Cover; return nil })
+	err = p.edit(x.ID, func(y *Playlist) error { y.Cover = src.Cover; y.Mix = copyMix(src.Mix); return nil })
 	x.Cover = src.Cover
+	x.Mix = copyMix(src.Mix)
 	return x, err
+}
+
+// SetTransition règle le passage de la piste « from » à la piste « to » (style "" ou "auto" : réglage général).
+func (p *Playlists) SetTransition(id, from, to, style string, dur float64) error {
+	switch style {
+	case "", "auto", "fade", "mix", "cut":
+	default:
+		return fmt.Errorf("transition inconnue")
+	}
+	if dur < 0 || dur != dur {
+		dur = 0
+	}
+	if dur > 12 {
+		dur = 12
+	}
+	return p.edit(id, func(x *Playlist) error {
+		k := mixKey(from, to)
+		if style == "" || style == "auto" {
+			delete(x.Mix, k)
+		} else {
+			if x.Mix == nil {
+				x.Mix = map[string]*PlTransition{}
+			}
+			x.Mix[k] = &PlTransition{Style: style, Dur: dur}
+		}
+		// oublie les réglages de pistes qui ne sont plus dans la playlist
+		in := map[string]bool{}
+		for _, q := range x.Paths {
+			in[strings.ToLower(filepath.Clean(q))] = true
+		}
+		for k := range x.Mix {
+			ab := strings.SplitN(k, "\n", 2)
+			if len(ab) != 2 || !in[ab[0]] || !in[ab[1]] {
+				delete(x.Mix, k)
+			}
+		}
+		if len(x.Mix) == 0 {
+			x.Mix = nil
+		}
+		return nil
+	})
 }
 
 // Delete oublie la playlist. Les fichiers de musique ne sont pas touchés.
@@ -435,9 +503,10 @@ type PlaylistSummary struct {
 
 type PlaylistDTO struct {
 	PlaylistSummary
-	Tracks  []Track  `json:"tracks"`  // dans l'ordre de la playlist
-	Paths   []string `json:"paths"`   // chemin de chaque position (même longueur que Tracks)
-	Missing []bool   `json:"missing"` // fichier introuvable à cette position
+	Tracks  []Track                  `json:"tracks"`  // dans l'ordre de la playlist
+	Paths   []string                 `json:"paths"`   // chemin de chaque position (même longueur que Tracks)
+	Missing []bool                   `json:"missing"` // fichier introuvable à cette position
+	Mix     map[string]*PlTransition `json:"mix"`     // transitions réglées à la main (voir mixKey)
 }
 
 func (a *App) summary(x *Playlist, ts []Track) PlaylistSummary {
@@ -521,7 +590,11 @@ func (a *App) GetPlaylist(id string) (*PlaylistDTO, error) {
 			ok = append(ok, t)
 		}
 	}
-	return &PlaylistDTO{PlaylistSummary: a.summary(x, ok), Tracks: ts, Paths: x.Paths, Missing: miss}, nil
+	mix := x.Mix
+	if mix == nil {
+		mix = map[string]*PlTransition{}
+	}
+	return &PlaylistDTO{PlaylistSummary: a.summary(x, ok), Tracks: ts, Paths: x.Paths, Missing: miss, Mix: mix}, nil
 }
 
 func (a *App) pathsOf(ids []string) []string {
@@ -577,3 +650,8 @@ func (a *App) ChoosePlaylistCover(id string) (string, error) {
 
 func (a *App) SetPlaylistCoverPath(id, src string) (string, error) { return a.pls.SetCover(id, src) }
 func (a *App) ClearPlaylistCover(id string) error                  { return a.pls.ClearCover(id) }
+
+// SetPlaylistTransition règle le passage d'une piste à la suivante (style "auto" : réglage général).
+func (a *App) SetPlaylistTransition(id, from, to, style string, dur float64) error {
+	return a.pls.SetTransition(id, from, to, style, dur)
+}

@@ -9,6 +9,9 @@ Lecteur audio pour Windows et macOS, pensé pour les collections FLAC et les rip
   Les fichiers d'origine sont verrouillés : jamais modifiés, déplacés ni supprimés.
 - **Playlists** : listes de lecture avec nom, description et pochette au choix (sinon une mosaïque des albums).
   Elles sont rangées dans les données de Platine ; les fichiers de musique ne sont jamais touchés.
+- **Transitions** : fondu enchaîné de 0 à 12 s, transitions intelligentes (silences sautés), volume égal,
+  et mix calé sur le tempo comme un DJ, réglable pour chaque transition d'une playlist. Chaque piste est analysée
+  une seule fois et le résultat est gardé dans les données de Platine ; les fichiers de musique ne sont jamais touchés.
 - Mises à jour intégrées
 
 ## Installer

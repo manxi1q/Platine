@@ -8,6 +8,8 @@ const P = [
   [/^Paroles introuvables dans (.+)\.$/, (m) => `Lyrics not found in ${m[1]}.`, (m) => `Letra no encontrada en ${m[1]}.`, (m) => `在 ${m[1]} 中找不到歌词。`],
   [/^Paroles : (.+)$/, (m) => `Lyrics: ${m[1]}`, (m) => `Letra: ${m[1]}`, (m) => `歌词来源：${m[1]}`],
   [/^(\d+) canaux$/, (m) => `${m[1]} channels`, (m) => `${m[1]} canales`, (m) => `${m[1]} 声道`],
+  [/^Volume égal (\S+) dB$/, (m, p) => `Equal volume ${p(m[1])} dB`, (m) => `Volumen igualado ${m[1]} dB`, (m, p) => `音量均衡 ${p(m[1])} dB`],
+  [/^La suivante joue d'abord (\S+) % plus (vite|lentement), puis revient à sa vitesse normale\.$/, (m, p) => `The next track first plays ${p(m[1])}% ${m[2] === "vite" ? "faster" : "slower"}, then returns to its normal speed.`, (m) => `La siguiente suena primero un ${m[1]} % más ${m[2] === "vite" ? "rápido" : "lento"} y luego vuelve a su velocidad normal.`, (m, p) => `下一首先${m[2] === "vite" ? "加快" : "放慢"} ${p(m[1])}%，随后恢复正常速度。`],
   [/^ReplayGain (\S+) dB$/, (m, p) => `ReplayGain ${p(m[1])} dB`, (m, p) => `ReplayGain ${m[1]} dB`, (m, p) => `ReplayGain ${p(m[1])} dB`],
   [/^piste (\S+) dB$/, (m, p) => `track ${p(m[1])} dB`, (m) => `pista ${m[1]} dB`, (m, p) => `曲目 ${p(m[1])} dB`],
   [/^album (\S+) dB$/, (m, p) => `album ${p(m[1])} dB`, (m) => `álbum ${m[1]} dB`, (m, p) => `专辑 ${p(m[1])} dB`],

@@ -12,7 +12,7 @@ import (
 	"sync"
 )
 
-const appVersion = "2.4.0"
+const appVersion = "2.5.0"
 
 // Platform : fonctions qui dépendent de l'environnement (Wails sous Windows, serveur de dev ailleurs).
 type Platform interface {
@@ -36,6 +36,11 @@ type Config struct {
 	ReplayGain    string    `json:"replayGain"` // off, track, album, auto
 	Preamp        float64   `json:"preamp"`
 	Gapless       bool      `json:"gapless"`
+	Crossfade     float64   `json:"crossfade"` // fondu enchaîné, en secondes (0 à 12)
+	SmartMix      bool      `json:"smartMix"`  // sauter les silences au début et à la fin
+	Level         bool      `json:"level"`     // volume égal, d'après l'analyse
+	BeatMix       string    `json:"beatMix"`   // off, playlists, all : mix calé sur le tempo
+	AlbumKeep     bool      `json:"albumKeep"` // pas de fondu entre deux pistes qui se suivent sur un album
 	Resume        bool      `json:"resume"`
 	Ambient       bool      `json:"ambient"`
 	GlassLite     bool      `json:"glassLite"`
@@ -80,6 +85,7 @@ type App struct {
 	args  []string
 	grav  *gravure.Service
 	pls   *Playlists
+	an    *Analyzer
 }
 
 func configFile(name string) string {
@@ -110,6 +116,7 @@ func saveJSON(name string, v any) {
 func NewApp(p Platform, args []string) (*App, error) {
 	a := &App{plat: p, ready: make(chan struct{}), args: args,
 		cfg: &Config{Theme: "system", Accent: "cover", Layout: "sleeve", Spin: "slow", Visualizer: "ring", ReplayGain: "off", Gapless: true, Resume: true, Ambient: true,
+			Crossfade: 0, SmartMix: true, BeatMix: "playlists", AlbumKeep: true,
 			LyricsOnline: true, AutoUpdate: true, LyricsSources: []string{"lrclib", "lyricsovh"}},
 		state: &State{Volume: 0.8, Repeat: "off", View: "now"}}
 	loadJSON("config.json", a.cfg)
@@ -133,6 +140,7 @@ func NewApp(p Platform, args []string) (*App, error) {
 		return nil, err
 	}
 	a.media = m
+	a.an = NewAnalyzer(a.lib, a.ready, a.plat.Emit)
 	go m.Prewarm(a.lib.CoverKeys())
 	a.grav = gravure.NewService(filepath.Dir(configFile("config.json")), a.plat.Emit, gravDialogs{a.plat}, a.libraryRoots)
 	go func() {

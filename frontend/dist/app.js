@@ -55,6 +55,7 @@ const ICONS = {
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   grip: '<circle cx="9" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.2" fill="currentColor" stroke="none"/>',
+  xfade: '<path d="M3 7h3c5 0 7 10 12 10h3"/><path d="M3 17h3c5 0 7-10 12-10h3"/>',
 };
 const GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.6 12.4c1.2-2.3 2.4-2.3 3.6 0s2.4 2.3 3.6 0 2.4-2.3 3.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const icon = (n) => `<svg class="ic" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
@@ -513,10 +514,12 @@ function playList(list, start = 0, opt = {}) {
   if (!list.length) return;
   S.queue = [...list];
   S.source = opt.source || "";
+  S.plMix = opt.source === "playlist" ? opt.mix || null : null; // transitions réglées dans la playlist
+  S.plId = opt.source === "playlist" ? opt.plId || "" : "";
   if (opt.shuffle !== undefined) S.shuffle = opt.shuffle;
   S.order = S.shuffle ? shuffled(list.length, start) : [...list.keys()];
   S.pos = S.shuffle ? 0 : start;
-  P.load(cur(), true, 0);
+  P.load(cur(), true, opt.at || 0);
   afterQueueChange();
 }
 function enqueue(tracks, next = false) {
@@ -533,6 +536,7 @@ function enqueue(tracks, next = false) {
 }
 function afterQueueChange() {
   $("#cnt-queue").textContent = Math.max(0, S.order.length - S.pos - 1) || "";
+  Mix.onQueue();
   renderUpNext();
   if (S.view === "queue") renderQueue();
   saveState();
@@ -653,11 +657,16 @@ const P = {
           return b;
         });
         [this.pre, ...this.bands].reduce((a, b) => (a.connect(b), b)).connect(this.analyser);
+        // par lecteur : ReplayGain / volume égal → fondu enchaîné → graves (mix) → égaliseur
+        this.fades = []; this.lows = [];
         this.els.forEach((el, k) => {
           const src = this.ctx.createMediaElementSource(el);
           const g = this.ctx.createGain();
-          src.connect(g).connect(this.pre);
-          this.gains[k] = g;
+          const f = this.ctx.createGain();
+          const lo = this.ctx.createBiquadFilter();
+          lo.type = "lowshelf"; lo.frequency.value = 180; lo.gain.value = 0;
+          src.connect(g).connect(f).connect(lo).connect(this.pre);
+          this.gains[k] = g; this.fades[k] = f; this.lows[k] = lo;
         });
         applyEQ(true);
         this.freq = new Uint8Array(this.analyser.frequencyBinCount);
@@ -668,10 +677,12 @@ const P = {
   },
   load(t, autoplay, at) {
     if (!t) return;
+    Mix.abort();
     const o = this.other();
     if (o.dataset.id === t.id && o.readyState >= 2) {
       this.els[this.i].pause();
       this.i = 1 - this.i; // la piste suivante était déjà préchargée
+      if (at > 0) this.el().currentTime = at;
     } else {
       const el = this.el();
       el.dataset.id = t.id;
@@ -687,11 +698,12 @@ const P = {
     if (autoplay) this.play(); else this.setPlaying(false);
     setTimeout(() => this.preloadNext(), 400);
   },
-  preloadNext() {
+  preloadNext(force) {
     const n = nextPos(false);
     if (n >= 0) { const nt = S.queue[S.order[n]]; nt && warmCover(nt.cover); }
-    if (!S.cfg.gapless) return;
+    if (!S.cfg.gapless && !force && !Mix.wantsPreload()) return;
     const o = this.other();
+    if (Mix.busy(o)) return; // ce lecteur finit encore son fondu
     if (n < 0) { o.removeAttribute("src"); delete o.dataset.id; return; }
     const t = S.queue[S.order[n]];
     if (t) warmCover(t.cover);
@@ -706,9 +718,9 @@ const P = {
     if (!el.src) { if (cur()) this.load(cur(), true, 0); return; }
     el.play().catch((e) => { if (e && e.name !== "AbortError") this.setPlaying(false); });
   },
-  pause() { this.el().pause(); },
+  pause() { Mix.abort(); this.el().pause(); },
   toggle() { if (!cur()) { if (S.lib.albums.length) playAlbum(S.lib.albums[0].key); return; } this.el().paused ? this.play() : this.pause(); },
-  seek(s) { const el = this.el(); if (isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration - 0.05, s)); else el.currentTime = Math.max(0, s); },
+  seek(s) { Mix.abort(); const el = this.el(); if (isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration - 0.05, s)); else el.currentTime = Math.max(0, s); },
   stopAtEnd() { this.pause(); this.seek(0); },
   onEnded() {
     if (S.repeat === "one") { this.seek(0); this.play(); return; }
@@ -750,11 +762,17 @@ const P = {
     if (!this.ctx) return;
     this.els.forEach((el, k) => {
       const t = S.lib.byId.get(el.dataset.id) || S.queue.find((x) => x.id === el.dataset.id);
-      this.gains[k].gain.value = rgGain(t);
+      const g = this.gains[k].gain, v = rgGain(t);
+      if (Math.abs(g.value - v) < 1e-4) return;
+      // en douceur si ce lecteur joue (l'analyse peut arriver pendant la lecture)
+      if (!el.paused) { g.cancelScheduledValues(this.ctx.currentTime); g.setTargetAtTime(v, this.ctx.currentTime, 0.12); }
+      else { g.cancelScheduledValues(this.ctx.currentTime); g.value = v; }
     });
   },
 };
 function rgGain(t) {
+  const lv = Mix.levelGain(t); // volume égal (analyse de Platine) : l'emporte sur ReplayGain
+  if (lv != null) return lv;
   const mode = S.cfg.replayGain;
   if (!t || mode === "off" || !t.hasRG) return 1;
   const album = mode === "album" || (mode === "auto" && S.source === "album" && !S.shuffle);
@@ -781,6 +799,7 @@ async function onTrackChange(t) {
   if (!S.disc || S.disc.id !== t.id) S.disc = null;
   renderNow(true);
   loadDiscArt(t);
+  Mix.onTrack(t);
   P.applyRG();
   // pochette → couleur d'accent et ambiance
   if (t.cover !== lastCover) {
@@ -834,7 +853,9 @@ function renderNow(full) {
     if (q.res) parts.push(q.res);
     parts.push(t.codec === "alac" ? "ALAC" : t.format);
     if (t.channels && t.channels !== 2) parts.push(chName(t.channels));
-    if (t.hasRG && S.cfg.replayGain !== "off") parts.push(`ReplayGain ${nf(20 * Math.log10(rgGain(t)), 1).replace("-", "−")} dB`);
+    const lvl = Mix.levelLabel(t);
+    if (lvl) parts.push(lvl);
+    else if (t.hasRG && S.cfg.replayGain !== "off") parts.push(`ReplayGain ${nf(20 * Math.log10(rgGain(t)), 1).replace("-", "−")} dB`);
     ql.innerHTML = (q.label ? `${GLYPH}<b>${q.label}</b>` : "") + parts.map((p, i) => (i === 0 && !q.label ? `<b>${esc(p)}</b>` : `<span>${esc(p)}</span>`)).join("");
   } else ql.innerHTML = "";
   const qp = $("#qpill");
@@ -1006,7 +1027,7 @@ $("#btn-play").onclick = () => P.toggle();
 $("#btn-next").onclick = () => next(true);
 $("#btn-prev").onclick = prev;
 $("#btn-shuffle").onclick = () => setShuffle(!S.shuffle);
-$("#btn-repeat").onclick = () => { S.repeat = { off: "all", all: "one", one: "off" }[S.repeat]; renderBarButtons(); P.preloadNext(); saveState(); };
+$("#btn-repeat").onclick = () => { S.repeat = { off: "all", all: "one", one: "off" }[S.repeat]; renderBarButtons(); P.preloadNext(); Mix.onQueue(); saveState(); };
 $("#btn-queue").onclick = () => setView(S.view === "queue" ? "now" : "queue");
 $("#btn-lyrics").onclick = () => { setView("now"); showTab("lyrics"); };
 $("#btn-mute").onclick = () => { S.muted = !S.muted; P.applyVolume(); saveState(); };
@@ -1146,6 +1167,11 @@ function renderSettings() {
   $("#set-ambient").checked = S.cfg.ambient !== false;
   $("#set-glasslite").checked = !!S.cfg.glassLite;
   $("#set-gapless").checked = !!S.cfg.gapless;
+  $("#set-smart").checked = S.cfg.smartMix !== false;
+  $("#set-level").checked = !!S.cfg.level;
+  $("#set-albumkeep").checked = S.cfg.albumKeep !== false;
+  seg("set-beatmix", S.cfg.beatMix || "playlists");
+  renderXfade();
   $("#set-resume").checked = !!S.cfg.resume;
   $("#set-lyrics-online").checked = !!S.cfg.lyricsOnline;
   renderLyricSources();
@@ -1161,9 +1187,33 @@ bindSeg("set-layout", "layout", () => { applyLayout(); setTimeout(resizeViz, 950
 bindSeg("set-spin", "spin");
 bindSeg("set-viz", "visualizer");
 bindSeg("set-rg", "replayGain", () => { P.applyRG(); renderNow(false); });
+bindSeg("set-beatmix", "beatMix", () => Mix.setSettings());
 $("#set-ambient").onchange = (e) => { S.cfg.ambient = e.target.checked; applyLayout(); saveCfg(); };
 $("#set-glasslite").onchange = (e) => { S.cfg.glassLite = e.target.checked; applyLayout(); saveCfg(); };
 $("#set-gapless").onchange = (e) => { S.cfg.gapless = e.target.checked; saveCfg(); P.preloadNext(); };
+// Transitions
+function renderXfade() {
+  const v = Math.max(0, Math.min(12, +S.cfg.crossfade || 0)), x = v / 12;
+  $("#set-xfade .hs-knob").style.left = x * 100 + "%";
+  $("#set-xfade .hs-fill").style.left = "0%";
+  $("#set-xfade .hs-fill").style.width = x * 100 + "%";
+  $("#set-xfade").setAttribute("aria-valuenow", v);
+  $("#set-xfade-val").textContent = v ? `${v} s` : I18N.t("Désactivé");
+  $("#beatmix-row").classList.toggle("dim", !v);
+}
+const setXfade = (x) => { const v = Math.round(x * 12); if (v !== (+S.cfg.crossfade || 0)) { S.cfg.crossfade = v; renderXfade(); } };
+dragBar($("#set-xfade"), setXfade, (x) => { setXfade(x); saveCfg(); Mix.setSettings(); P.preloadNext(); });
+$("#set-xfade").tabIndex = 0;
+$("#set-xfade").addEventListener("keydown", (e) => {
+  const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+  if (!d) return;
+  e.preventDefault();
+  S.cfg.crossfade = Math.max(0, Math.min(12, (+S.cfg.crossfade || 0) + d));
+  renderXfade(); saveCfg(); Mix.setSettings(); P.preloadNext();
+});
+$("#set-smart").onchange = (e) => { S.cfg.smartMix = e.target.checked; saveCfg(); Mix.setSettings(); P.preloadNext(); };
+$("#set-level").onchange = (e) => { S.cfg.level = e.target.checked; saveCfg(); Mix.setSettings(); renderNow(false); };
+$("#set-albumkeep").onchange = (e) => { S.cfg.albumKeep = e.target.checked; saveCfg(); Mix.setSettings(); };
 $("#set-resume").onchange = (e) => { S.cfg.resume = e.target.checked; saveCfg(); };
 $("#set-lang").onchange = (e) => { S.cfg.lang = e.target.value; applyLang(S.cfg.lang); saveCfg(); renderNow(); };
 $("#set-lyrics-online").onchange = (e) => {
@@ -1636,6 +1686,7 @@ async function boot() {
   resizeViz();
   requestAnimationFrame(frame);
   rt().EventsOn("library:changed", reloadLibrary);
+  rt().EventsOn("analysis:ready", Mix.onReady);
   rt().EventsOn("library:scan", (s) => {
     $("#scan").hidden = !s.running;
     $("#scan-text").textContent = s.total ? `Analyse ${s.done.toLocaleString(I18N.locale())} / ${s.total.toLocaleString(I18N.locale())}` : "Analyse…";
